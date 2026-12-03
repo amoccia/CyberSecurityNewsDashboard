@@ -1,0 +1,1405 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cyber Security News Dashboard</title>
+  <style>
+    :root {
+      --bg: #0a0a0a;
+      --primary: #00ff9f;
+      --primary-dim: #00cc7a;
+      --card-bg: #111;
+      --border: rgba(0, 255, 159, 0.2);
+    }
+    * { box-sizing: border-box; }
+    body {
+      background: var(--bg);
+      color: var(--primary);
+      font-family: 'JetBrains Mono', 'Fira Code', monospace;
+      margin: 0;
+      padding: 20px;
+      line-height: 1.5;
+    }
+    .header {
+      text-align: center;
+      margin-bottom: 30px;
+    }
+    .header h1 {
+      font-size: clamp(1.2rem, 4vw, 2rem);
+      text-shadow: 0 0 20px var(--primary);
+      margin: 0 0 10px 0;
+    }
+    .header time {
+      font-size: 0.85rem;
+      opacity: 0.7;
+    }
+    .stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+      margin-bottom: 25px;
+    }
+    .stat {
+      padding: 8px 15px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 13px;
+      background: var(--card-bg);
+    }
+    .stat.critical { border-color: #ff4444; }
+    .stat.high { border-color: #ff8c00; }
+    .stat.medium { border-color: #ffd700; }
+    .stat.low { border-color: var(--primary-dim); }
+    .controls {
+      max-width: 900px;
+      margin: 0 auto 25px;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .search-wrapper {
+      flex: 1;
+      min-width: 200px;
+      position: relative;
+    }
+    .search-wrapper::before {
+      content: '🔍';
+      position: absolute;
+      left: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 14px;
+    }
+    input {
+      width: 100%;
+      padding: 10px 10px 10px 35px;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--primary);
+      font-family: inherit;
+      font-size: 14px;
+      transition: border-color 0.2s;
+    }
+    input:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+    .filter-buttons {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+    button {
+      padding: 10px 15px;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--primary);
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 13px;
+      transition: all 0.2s;
+    }
+    button:hover, button.active {
+      background: var(--primary);
+      color: var(--bg);
+    }
+    .container {
+      max-width: 900px;
+      margin: auto;
+      display: grid;
+      gap: 15px;
+    }
+    .card {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 15px;
+      background: var(--card-bg);
+      transition: transform 0.2s, border-color 0.2s;
+    }
+    .card:hover {
+      transform: translateY(-2px);
+      border-color: var(--primary);
+    }
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .index {
+      font-size: 12px;
+      opacity: 0.6;
+    }
+    .badge {
+      font-size: 10px;
+      padding: 3px 8px;
+      border-radius: 4px;
+      text-transform: uppercase;
+      font-weight: bold;
+    }
+    .critical { background: #ff4444; color: #fff; }
+    .high { background: #ff8c00; color: #000; }
+    .medium { background: #ffd700; color: #000; }
+    .low { background: var(--primary-dim); color: #000; }
+    .card-title {
+      display: block;
+      color: var(--primary);
+      text-decoration: none;
+      font-weight: bold;
+      margin-bottom: 8px;
+      line-height: 1.4;
+    }
+    .card-title:hover { text-decoration: underline; }
+    .card-desc {
+      font-size: 12px;
+      color: var(--primary-dim);
+      margin: 0;
+    }
+    .no-results {
+      text-align: center;
+      padding: 40px;
+      opacity: 0.6;
+      display: none;
+    }
+    .footer {
+      margin-top: 30px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+      font-size: 0.8rem;
+      opacity: 0.6;
+      text-align: center;
+    }
+    @media (max-width: 600px) {
+      .controls { flex-direction: column; }
+      .filter-buttons { width: 100%; justify-content: center; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <h1>🛡️ CYBER SECURITY NEWS DASHBOARD</h1>
+  <time datetime="2026-12-03T16:00:11.825Z">03/12/2026, 16:00</time>
+</div>
+
+<div class="stats">
+  <div class="stat">📊 Totale: <strong>142</strong></div>
+  <div class="stat critical">🔴 Critical: <strong>5</strong></div>
+  <div class="stat high">🟠 High: <strong>1</strong></div>
+  <div class="stat medium">🟡 Medium: <strong>19</strong></div>
+  <div class="stat low">🟢 Low: <strong>117</strong></div>
+</div>
+
+<div class="controls">
+  <div class="search-wrapper">
+    <input type="search" id="search" placeholder="Cerca nelle notizie..." aria-label="Cerca">
+  </div>
+  <div class="filter-buttons">
+    <button class="active" data-filter="all">Tutte</button>
+    <button data-filter="critical">Critical</button>
+    <button data-filter="high">High</button>
+    <button data-filter="medium">Medium</button>
+    <button data-filter="low">Low</button>
+  </div>
+</div>
+
+<div class="container" id="cards">
+  
+    <div class="card" data-severity="critical">
+      <div class="card-top">
+        <span class="index">#01</span>
+        <span class="badge critical">critical</span>
+      </div>
+      <a href="news-104-critical-vbulletin-flaw-gets-public-exploit-for-un.html" class="card-title">Critical vBulletin Flaw Gets Public Exploit for Unauthenticated Remote Code Execution</a>
+      <p class="card-desc">A proof-of-concept exploit is now public for a critical flaw in vBulletin that allows anyone without an account to run operating system comm...</p>
+    </div>
+    <div class="card" data-severity="critical">
+      <div class="card-top">
+        <span class="index">#02</span>
+        <span class="badge critical">critical</span>
+      </div>
+      <a href="news-107-critical-jetbrains-teamcity-flaw-lets-attackers-hi.html" class="card-title">Critical JetBrains TeamCity Flaw Lets Attackers Hijack Build Agents Without Authentication</a>
+      <p class="card-desc">JetBrains on Wednesday disclosed a critical security flaw impacting on-premises versions of TeamCity that could be exploited to bypass authe...</p>
+    </div>
+    <div class="card" data-severity="critical">
+      <div class="card-top">
+        <span class="index">#03</span>
+        <span class="badge critical">critical</span>
+      </div>
+      <a href="news-112-uk-announces-ransomware-payment-ban-for-public-sec.html" class="card-title">UK announces ransomware payment ban for public sector orgs</a>
+      <p class="card-desc">The United Kingdom has announced that public sector organizations and critical national infrastructure providers will be banned from paying ...</p>
+    </div>
+    <div class="card" data-severity="critical">
+      <div class="card-top">
+        <span class="index">#04</span>
+        <span class="badge critical">critical</span>
+      </div>
+      <a href="news-138-django-patches-django4shell-flaw-leading-to-rce.html" class="card-title">Django Patches ‘Django4Shell’ Flaw Leading to RCE</a>
+      <p class="card-desc">Users should patch immediately, as proof-of-concept (PoC) exploit details are publicly available. The post Django Patches &amp;#8216;Django4Shel...</p>
+    </div>
+    <div class="card" data-severity="critical">
+      <div class="card-top">
+        <span class="index">#05</span>
+        <span class="badge critical">critical</span>
+      </div>
+      <a href="news-140-hpe-patches-critical-flaws-in-central-on-premises-.html" class="card-title">HPE Patches Critical Flaws in Central On-Premises Platform</a>
+      <p class="card-desc">Hardcoded credentials in the management platform could allow unauthenticated attackers to log in over SSH or obtain and/or modify sensitive ...</p>
+    </div>
+    <div class="card" data-severity="high">
+      <div class="card-top">
+        <span class="index">#06</span>
+        <span class="badge high">high</span>
+      </div>
+      <a href="news-3-cve-2026-118434-arm-trusted-firmware-m-fino-a-2-1-.html" class="card-title">CVE-2026-118434 | ARM Trusted Firmware-M fino a 2.1.6/2.3.1 DMA Security Configuration Local Privilege Escalation</a>
+      <p class="card-desc">In ARM Trusted Firmware-M fino a 2.1.6/2.3.1 è stata rilevato un punto critico di livello critico. Si considera coinvolta una funzione scono...</p>
+    </div>
+    <div class="card" data-severity="medium">
+      <div class="card-top">
+        <span class="index">#07</span>
+        <span class="badge medium">medium</span>
+      </div>
+      <a href="news-6-cve-2026-144185-wenthemes-wen-logo-slider-plugin-f.html" class="card-title">CVE-2026-144185 | Wenthemes WEN Logo Slider Plugin fino a 3.7 Shortcode class-wen-logo-slider-shortcode.php save_settings_meta_box images_per_slide/heading_size cross site scripting</a>
+      <p class="card-desc">È stata rilevata una vulnerabilità di livello problematico in Wenthemes WEN Logo Slider Plugin fino a 3.7. É interessato la funzione save_se...</p>
+    </div>
+    <div class="card" data-severity="medium">
+      <div class="card-top">
+        <span class="index">#08</span>
+        <span class="badge medium">medium</span>
+      </div>
+      <a href="news-7-cve-2026-5095-davidvongries-page-builder-framework.html" class="card-title">CVE-2026-5095 | davidvongries Page Builder Framework Plugin fino a 2.11.9 su WordPress Input Sanitization inc/options.php wpbf_save_metadata/wpbf_inner_content wpbf_options/custom_width_value cross site scripting</a>
+      <p class="card-desc">Una vulnerabilità di livello problematico è stata rilevata in davidvongries Page Builder Framework Plugin fino a 2.11.9. Riguarda la funzion...</p>
+    </div>
+    <div class="card" data-severity="medium">
+      <div class="card-top">
+        <span class="index">#09</span>
+        <span class="badge medium">medium</span>
+      </div>
+      <a href="news-8-cve-2026-138701-progress-telerik-ui-for-blazor-fin.html" class="card-title">CVE-2026-138701 | Progress Telerik UI for Blazor fino a 16.0.x TreeView cross site scripting (EUVD-2026-143145)</a>
+      <p class="card-desc">È stata trovata una vulnerabilità classificata come problematico in Progress Telerik UI for Blazor fino a 16.0.x. Viene interessata una funz...</p>
+    </div>
+    <div class="card" data-severity="medium">
+      <div class="card-top">
+        <span class="index">#10</span>
+        <span class="badge medium">medium</span>
+      </div>
+      <a href="news-16-cve-2026-129746-gvet-fino-a-2-11-s-product-file-cr.html" class="card-title">CVE-2026-129746 | GVET fino a 2/11 s_product[file] cross site scripting (EUVD-2026-143151)</a>
+      <p class="card-desc">Un punto critico di livello problematico è stato rilevato in GVET fino a 2/11. Risulta coinvolta una funzione sconosciuta. La gestione dell’...</p>
+    </div>
+    <div class="card" data-severity="medium">
+      <div class="card-top">
+        <span class="index">#11</span>
+        <span class="badge medium">medium</span>
+      </div>
+      <a href="news-17-cve-2026-129744-gvet-fino-a-2-11-es-visit-id-visit.html" class="card-title">CVE-2026-129744 | GVET fino a 2.11 /es/visit/{id}/visits reason cross site scripting (EUVD-2026-143149)</a>
+      <p class="card-desc">In GVET fino a 2.11 stata rilevata una vulnerabilità di livello problematico. Da questa vulnerabilità è interessato una funzione sconosciuta...</p>
+    </div>
+    <div class="card" data-severity="medium">
+      <div class="card-top">
+        <span class="index">#12</span>
+        <span class="badge medium">medium</span>
+      </div>
+      <a href="news-18-cve-2026-129745-gvet-es-profile-edit-profile-name-.html" class="card-title">CVE-2026-129745 | GVET /es/profile/edit profile[name] cross site scripting (EUVD-2026-143150)</a>
+      <p class="card-desc">È stata rilevata una vulnerabilità di livello problematico in GVET. É interessato una funzione sconosciuta del file /es/profile/edit. La man...</p>
+    </div>
+    <div class="card" data-severity="medium">
+      <div class="card-top">
+        <span class="index">#13</span>
+        <span class="badge medium">medium</span>
+      </div>
+      <a href="news-20-cve-2026-129743-gvet-app-visit-reason-cross-site-s.html" class="card-title">CVE-2026-129743 | GVET app_visit[reason] cross site scripting (EUVD-2026-143148)</a>
+      <p class="card-desc">È stata trovata una vulnerabilità classificata come problematico in GVET. Viene interessata una funzione sconosciuta. Per causa della manipo...</p>
+    </div>
+    <div class="card" data-severity="medium">
+      <div class="card-top">
+        <span class="index">#14</span>
+        <span class="badge medium">medium</span>
+      </div>
+      <a href="news-22-cve-2026-129742-gvet-cash-registers-cross-site-scr.html" class="card-title">CVE-2026-129742 | GVET cash_registers cross site scripting (EUVD-2026-143147)</a>
+      <p class="card-desc">È stata rilevata una vulnerabilità classificata come problematico in GVET. Risulta coinvolta una funzione sconosciuta. Attraverso la manipol...</p>
+    </div>
+    <div class="card" data-severity="medium">
+      <div class="card-top">
+        <span class="index">#15</span>
+        <span class="badge medium">medium</span>
+      </div>
+      <a href="news-48-cve-2026-137840-zimbra-collaboration-suite-fino-a-.html" class="card-title">CVE-2026-137840 | Zimbra Collaboration Suite fino a 10.1.21 Preview restDocumentPreview.tag cross site scripting</a>
+      <p class="card-desc">Un punto di debole di livello problematico è stato rilevato in Zimbra Collaboration Suite fino a 10.1.21. É interessato la funzione restDocu...</p>
+    </div>
+    <div class="card" data-severity="medium">
+      <div class="card-top">
+        <span class="index">#16</span>
+        <span class="badge medium">medium</span>
+      </div>
+      <a href="news-49-cve-2026-137841-zimbra-collaboration-suite-fino-a-.html" class="card-title">CVE-2026-137841 | Zimbra Collaboration Suite fino a 10.1.21 Classic Web Client imagepart/zimletImage cross site scripting</a>
+      <p class="card-desc">Un punto di criticita di livello problematico è stato rilevato in Zimbra Collaboration Suite fino a 10.1.21. Riguarda una funzione sconosciu...</p>
+    </div>
+    <div class="card" data-severity="medium">
+      <div class="card-top">
+        <span class="index">#17</span>
+        <span class="badge medium">medium</span>
+      </div>
+      <a href="news-50-cve-2026-137836-zimbra-collaboration-suite-fino-a-.html" class="card-title">CVE-2026-137836 | Zimbra Collaboration Suite fino a 10.1.21 XML Sanitizer cross site scripting</a>
+      <p class="card-desc">In Zimbra Collaboration Suite fino a 10.1.21 è stato trovato un punto critico di livello problematico. Viene interessata una funzione sconos...</p>
+    </div>
+    <div class="card" data-severity="medium">
+      <div class="card-top">
+        <span class="index">#18</span>
+        <span class="badge medium">medium</span>
+      </div>
+      <a href="news-51-cve-2026-137839-zimbra-collaboration-suite-fino-a-.html" class="card-title">CVE-2026-137839 | Zimbra Collaboration Suite fino a 10.1.21 Renderer cross site scripting</a>
+      <p class="card-desc">In Zimbra Collaboration Suite fino a 10.1.21 è stata rilevato un punto critico di livello problematico. Si considera coinvolta una funzione ...</p>
+    </div>
+    <div class="card" data-severity="medium">
+      <div class="card-top">
+        <span class="index">#19</span>
+        <span class="badge medium">medium</span>
+      </div>
+      <a href="news-52-cve-2026-137837-zimbra-collaboration-suite-fino-a-.html" class="card-title">CVE-2026-137837 | Zimbra Collaboration Suite fino a 10.1.21 XML Sanitizer cross site scripting</a>
+      <p class="card-desc">Un punto critico di livello problematico è stato rilevato in Zimbra Collaboration Suite fino a 10.1.21. Risulta coinvolta una funzione scono...</p>
+    </div>
+    <div class="card" data-severity="medium">
+      <div class="card-top">
+        <span class="index">#20</span>
+        <span class="badge medium">medium</span>
+      </div>
+      <a href="news-53-cve-2026-137838-zimbra-collaboration-suite-fino-a-.html" class="card-title">CVE-2026-137838 | Zimbra Collaboration Suite fino a 10.1.21 Renderer cross site scripting</a>
+      <p class="card-desc">In Zimbra Collaboration Suite fino a 10.1.21 stata rilevata una vulnerabilità di livello problematico. Da questa vulnerabilità è interessato...</p>
+    </div>
+    <div class="card" data-severity="medium">
+      <div class="card-top">
+        <span class="index">#21</span>
+        <span class="badge medium">medium</span>
+      </div>
+      <a href="news-54-cve-2026-137835-zimbra-collaboration-suite-fino-a-.html" class="card-title">CVE-2026-137835 | Zimbra Collaboration Suite fino a 10.1.21 Attach Mail Zimlet cross site scripting</a>
+      <p class="card-desc">È stata rilevata una vulnerabilità di livello problematico in Zimbra Collaboration Suite fino a 10.1.21. É interessato una funzione sconosci...</p>
+    </div>
+    <div class="card" data-severity="medium">
+      <div class="card-top">
+        <span class="index">#22</span>
+        <span class="badge medium">medium</span>
+      </div>
+      <a href="news-56-cve-2026-93648-zimbra-collaboration-suite-fino-a-1.html" class="card-title">CVE-2026-93648 | Zimbra Collaboration Suite fino a 10.1.21 Scheduler cross site scripting</a>
+      <p class="card-desc">È stata trovata una vulnerabilità classificata come problematico in Zimbra Collaboration Suite fino a 10.1.21. Viene interessata una funzion...</p>
+    </div>
+    <div class="card" data-severity="medium">
+      <div class="card-top">
+        <span class="index">#23</span>
+        <span class="badge medium">medium</span>
+      </div>
+      <a href="news-59-cve-2026-137834-zimbra-collaboration-suite-fino-a-.html" class="card-title">CVE-2026-137834 | Zimbra Collaboration Suite fino a 10.1.21 Classic Web Client cross site scripting</a>
+      <p class="card-desc">È stata individuata una vulnerabilità classificata come problematico in Zimbra Collaboration Suite fino a 10.1.21. Da questa vulnerabilità è...</p>
+    </div>
+    <div class="card" data-severity="medium">
+      <div class="card-top">
+        <span class="index">#24</span>
+        <span class="badge medium">medium</span>
+      </div>
+      <a href="news-91-cve-2026-109120-apache-camel-fino-a-4-18-5-4-22-1-.html" class="card-title">CVE-2026-109120 | Apache Camel fino a 4.18.5/4.22.1/4.23.x OAuth OAuthBearerTokenProcessor cross site request forgery</a>
+      <p class="card-desc">Una vulnerabilità di livello problematico è stata rilevata in Apache Camel fino a 4.18.5/4.22.1/4.23.x. Riguarda la funzione OAuthBearerToke...</p>
+    </div>
+    <div class="card" data-severity="medium">
+      <div class="card-top">
+        <span class="index">#25</span>
+        <span class="badge medium">medium</span>
+      </div>
+      <a href="news-94-cve-2026-136173-vaadin-flow-fino-a-25-3-4-icon-set.html" class="card-title">CVE-2026-136173 | Vaadin Flow fino a 25.3.4 Icon setSrc src cross site scripting</a>
+      <p class="card-desc">È stata rilevata una vulnerabilità classificata come problematico in Vaadin Flow fino a 25.3.4. Risulta coinvolta una funzione sconosciuta d...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#26</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-1-cve-2026-133343-onlinecommunityhub-nl-ochsubscript.html" class="card-title">CVE-2026-133343 | onlinecommunityhub.nl ochSubscriptions Extension fino a 6.1.0 Products/Categories Views iniezione SQL</a>
+      <p class="card-desc">Un punto di criticita di livello critico è stato rilevato in onlinecommunityhub.nl ochSubscriptions Extension fino a 6.1.0. Riguarda una fun...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#27</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-2-cve-2026-133344-onlinecommunityhub-nl-ochsubscript.html" class="card-title">CVE-2026-133344 | onlinecommunityhub.nl ochSubscriptions Extension fino a 1.0.0/6.1.0 Free Checkout Processor escalationi di privilegi</a>
+      <p class="card-desc">In onlinecommunityhub.nl ochSubscriptions Extension fino a 1.0.0/6.1.0 è stato trovato un punto critico di livello problematico. Viene inter...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#28</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-4-cve-2026-133345-onlinecommunityhub-nl-ochsubscript.html" class="card-title">CVE-2026-133345 | onlinecommunityhub.nl ochSubscriptions Extension fino a 1.0.0/6.1.0 Subscription Upgrade source_subscription_id escalationi di privilegi</a>
+      <p class="card-desc">Un punto critico di livello critico è stato rilevato in onlinecommunityhub.nl ochSubscriptions Extension fino a 1.0.0/6.1.0. Risulta coinvol...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#29</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-5-cve-2026-133346-onlinecommunityhub-nl-ochsubscript.html" class="card-title">CVE-2026-133346 | onlinecommunityhub.nl ochSubscriptions Extension 1.0.0-6.1.0 Device Save Esecuzione di codice remoto</a>
+      <p class="card-desc">In onlinecommunityhub.nl ochSubscriptions Extension 1.0.0-6.1.0 stata rilevata una vulnerabilità di livello critico. Da questa vulnerabilità...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#30</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-9-cve-2026-137845-zimbra-collaboration-suite-fino-a-.html" class="card-title">CVE-2026-137845 | Zimbra Collaboration Suite fino a 10.1.21 AuthRequest autenticazione debole</a>
+      <p class="card-desc">È stata scoperta una vulnerabilità classificata come estremamente critico in Zimbra Collaboration Suite fino a 10.1.21. Si considera coinvol...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#31</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-10-cve-2026-137854-zimbra-collaboration-suite-fino-a-.html" class="card-title">CVE-2026-137854 | Zimbra Collaboration Suite fino a 10.1.21 Post-Installation Script zmlogrotate escalationi di privilegi</a>
+      <p class="card-desc">È stata rilevata una vulnerabilità classificata come critico in Zimbra Collaboration Suite fino a 10.1.21. Risulta coinvolta una funzione sc...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#32</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-11-cve-2026-137855-zimbra-collaboration-suite-fino-a-.html" class="card-title">CVE-2026-137855 | Zimbra Collaboration Suite fino a 10.1.21 Email HTML Sanitizer escalationi di privilegi</a>
+      <p class="card-desc">È stata individuata una vulnerabilità classificata come critico in Zimbra Collaboration Suite fino a 10.1.21. Da questa vulnerabilità è inte...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#33</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-12-cve-2026-137849-zimbra-collaboration-suite-fino-a-.html" class="card-title">CVE-2026-137849 | Zimbra Collaboration Suite fino a 10.1.21 Network HSM extension escalationi di privilegi</a>
+      <p class="card-desc">Un punto di debole di livello problematico è stato rilevato in Zimbra Collaboration Suite fino a 10.1.21. É interessato una funzione sconosc...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#34</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-13-cve-2026-137853-zimbra-collaboration-suite-fino-a-.html" class="card-title">CVE-2026-137853 | Zimbra Collaboration Suite fino a 10.1.20 OnlyOffice Packaging escalationi di privilegi</a>
+      <p class="card-desc">Un punto di criticita di livello critico è stato rilevato in Zimbra Collaboration Suite fino a 10.1.20. Riguarda una funzione sconosciuta de...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#35</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-14-cve-2026-137850-zimbra-collaboration-suite-fino-a-.html" class="card-title">CVE-2026-137850 | Zimbra Collaboration Suite fino a 10.1.21 Service Lifecycle redo.log escalationi di privilegi</a>
+      <p class="card-desc">In Zimbra Collaboration Suite fino a 10.1.21 è stato trovato un punto critico di livello estremamente critico. Viene interessata una funzion...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#36</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-15-cve-2026-137851-zimbra-collaboration-suite-fino-a-.html" class="card-title">CVE-2026-137851 | Zimbra Collaboration Suite fino a 10.1.21 zmfixperms helper /opt/zimbra/common/conf escalationi di privilegi</a>
+      <p class="card-desc">In Zimbra Collaboration Suite fino a 10.1.21 è stata rilevato un punto critico di livello critico. Si considera coinvolta una funzione scono...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#37</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-19-cve-2026-138702-progress-telerik-ui-for-blazor-fin.html" class="card-title">CVE-2026-138702 | Progress Telerik UI for Blazor fino a 16.0.0 Grid Aggregates negazione del servizio (EUVD-2026-143143)</a>
+      <p class="card-desc">Una vulnerabilità di livello problematico è stata rilevata in Progress Telerik UI for Blazor fino a 16.0.0. Riguarda una funzione sconosciut...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#38</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-21-cve-2026-138703-progress-telerik-datasource-fino-a.html" class="card-title">CVE-2026-138703 | Progress Telerik.DataSource fino a 4.1.1 Text Filter Parser negazione del servizio (EUVD-2026-143144)</a>
+      <p class="card-desc">È stata scoperta una vulnerabilità classificata come problematico in Progress Telerik.DataSource fino a 4.1.1. Si considera coinvolta una fu...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#39</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-23-cve-2026-137848-zimbra-collaboration-suite-fino-a-.html" class="card-title">CVE-2026-137848 | Zimbra Collaboration Suite fino a 10.1.21 Archiving Extension escalationi di privilegi</a>
+      <p class="card-desc">È stata individuata una vulnerabilità classificata come estremamente critico in Zimbra Collaboration Suite fino a 10.1.21. Da questa vulnera...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#40</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-24-cve-2026-137857-zimbra-collaboration-suite-fino-a-.html" class="card-title">CVE-2026-137857 | Zimbra Collaboration Suite fino a 10.1.21 AutoDiscover Endpoint AutoDiscoverServlet negazione del servizio</a>
+      <p class="card-desc">Un punto di debole di livello critico è stato rilevato in Zimbra Collaboration Suite fino a 10.1.21. É interessato la funzione AutoDiscoverS...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#41</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-25-cve-2026-137846-zimbra-collaboration-suite-fino-a-.html" class="card-title">CVE-2026-137846 | Zimbra Collaboration Suite fino a 10.1.21 Briefcase escalationi di privilegi</a>
+      <p class="card-desc">Un punto di criticita di livello critico è stato rilevato in Zimbra Collaboration Suite fino a 10.1.21. Riguarda una funzione sconosciuta de...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#42</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-26-cve-2026-119026-apache-camel-fino-a-4-18-5-4-22-2-.html" class="card-title">CVE-2026-119026 | Apache Camel fino a 4.18.5/4.22.2/4.23.x OAuth OAuthBearerTokenProcessor autenticazione debole</a>
+      <p class="card-desc">In Apache Camel fino a 4.18.5/4.22.2/4.23.x è stato trovato un punto critico di livello critico. Viene interessata una funzione sconosciuta ...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#43</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-27-cve-2026-129893-apache-camel-fino-a-4-18-5-4-22-2-.html" class="card-title">CVE-2026-129893 | Apache Camel fino a 4.18.5/4.22.2/4.23.x Main rivelazione di informazioni</a>
+      <p class="card-desc">In Apache Camel fino a 4.18.5/4.22.2/4.23.x è stata rilevato un punto critico di livello problematico. Si considera coinvolta una funzione s...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#44</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-28-cve-2026-121149-apache-camel-fino-a-4-18-5-4-22-2-.html" class="card-title">CVE-2026-121149 | Apache Camel fino a 4.18.5/4.22.2/4.23.x JPA Esecuzione di codice remoto</a>
+      <p class="card-desc">Un punto critico di livello critico è stato rilevato in Apache Camel fino a 4.18.5/4.22.2/4.23.x. Risulta coinvolta una funzione sconosciuta...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#45</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-29-cve-2026-122029-apache-camel-fino-a-4-18-5-4-22-2-.html" class="card-title">CVE-2026-122029 | Apache Camel fino a 4.18.5/4.22.2/4.23.x Hazelcast escalationi di privilegi</a>
+      <p class="card-desc">In Apache Camel fino a 4.18.5/4.22.2/4.23.x stata rilevata una vulnerabilità di livello critico. Da questa vulnerabilità è interessato una f...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#46</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-30-cve-2026-135919-apache-camel-fino-a-4-23-x-xmpp-es.html" class="card-title">CVE-2026-135919 | Apache Camel fino a 4.23.x XMPP escalationi di privilegi</a>
+      <p class="card-desc">È stata rilevata una vulnerabilità di livello critico in Apache Camel fino a 4.23.x. É interessato una funzione sconosciuta del componente X...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#47</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-31-cve-2026-132829-apache-camel-fino-a-4-18-5-4-22-2-.html" class="card-title">CVE-2026-132829 | Apache Camel fino a 4.18.5/4.22.2/4.23.x FTP FtpsEndpoint.createFtpClient autenticazione debole</a>
+      <p class="card-desc">Una vulnerabilità di livello problematico è stata rilevata in Apache Camel fino a 4.18.5/4.22.2/4.23.x. Riguarda la funzione FtpsEndpoint.cr...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#48</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-32-cve-2026-135918-apache-camel-fino-a-4-23-x-aws2-ki.html" class="card-title">CVE-2026-135918 | Apache Camel fino a 4.23.x AWS2 Kinesis rivelazione di informazioni</a>
+      <p class="card-desc">È stata trovata una vulnerabilità classificata come problematico in Apache Camel fino a 4.23.x. Viene interessata una funzione sconosciuta a...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#49</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-33-cve-2026-137852-zimbra-collaboration-suite-fino-a-.html" class="card-title">CVE-2026-137852 | Zimbra Collaboration Suite fino a 10.1.21 license-daemon escalationi di privilegi</a>
+      <p class="card-desc">È stata scoperta una vulnerabilità classificata come critico in Zimbra Collaboration Suite fino a 10.1.21. Si considera coinvolta una funzio...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#50</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-34-cve-2026-129902-apache-camel-fino-a-4-18-5-4-22-2-.html" class="card-title">CVE-2026-129902 | Apache Camel fino a 4.18.5/4.22.2/4.23.x Ftp escalationi di privilegi</a>
+      <p class="card-desc">È stata rilevata una vulnerabilità classificata come problematico in Apache Camel fino a 4.18.5/4.22.2/4.23.x. Risulta coinvolta una funzion...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#51</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-35-cve-2026-121883-apache-camel-fino-a-4-18-5-4-22-2-.html" class="card-title">CVE-2026-121883 | Apache Camel fino a 4.18.5/4.22.2/4.23.x Netty escalationi di privilegi</a>
+      <p class="card-desc">È stata individuata una vulnerabilità classificata come critico in Apache Camel fino a 4.18.5/4.22.2/4.23.x. Da questa vulnerabilità è inter...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#52</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-36-cve-2026-135917-apache-camel-fino-a-4-22-2-4-23-x-.html" class="card-title">CVE-2026-135917 | Apache Camel fino a 4.22.2/4.23.x Camel A2A escalationi di privilegi</a>
+      <p class="card-desc">Un punto di debole di livello critico è stato rilevato in Apache Camel fino a 4.22.2/4.23.x. É interessato una funzione sconosciuta del comp...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#53</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-37-cve-2026-135915-apache-camel-fino-a-4-22-2-4-23-x-.html" class="card-title">CVE-2026-135915 | Apache Camel fino a 4.22.2/4.23.x Undertow autenticazione debole</a>
+      <p class="card-desc">Un punto di criticita di livello critico è stato rilevato in Apache Camel fino a 4.22.2/4.23.x. Riguarda una funzione sconosciuta del compon...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#54</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-38-cve-2026-135916-apache-camel-fino-a-4-18-5-4-22-2-.html" class="card-title">CVE-2026-135916 | Apache Camel fino a 4.18.5/4.22.2/4.23.x JSch escalationi di privilegi</a>
+      <p class="card-desc">In Apache Camel fino a 4.18.5/4.22.2/4.23.x è stato trovato un punto critico di livello problematico. Viene interessata una funzione sconosc...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#55</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-39-cve-2026-137856-zimbra-collaboration-suite-fino-a-.html" class="card-title">CVE-2026-137856 | Zimbra Collaboration Suite fino a 10.1.21 GraphQL Service negazione del servizio</a>
+      <p class="card-desc">In Zimbra Collaboration Suite fino a 10.1.21 è stata rilevato un punto critico di livello problematico. Si considera coinvolta una funzione ...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#56</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-40-cve-2026-133005-apache-camel-fino-a-4-18-5-4-22-2-.html" class="card-title">CVE-2026-133005 | Apache Camel fino a 4.18.5/4.22.2/4.23.x Redis RedisAggregationRepository.doStart escalationi di privilegi</a>
+      <p class="card-desc">Un punto critico di livello critico è stato rilevato in Apache Camel fino a 4.18.5/4.22.2/4.23.x. Risulta coinvolta una funzione sconosciuta...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#57</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-41-cve-2026-120397-apache-camel-fino-a-4-18-5-4-22-2-.html" class="card-title">CVE-2026-120397 | Apache Camel fino a 4.18.5/4.22.2/4.23.x Mina rivelazione di informazioni</a>
+      <p class="card-desc">In Apache Camel fino a 4.18.5/4.22.2/4.23.x stata rilevata una vulnerabilità di livello problematico. Da questa vulnerabilità è interessato ...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#58</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-42-cve-2026-128984-apache-camel-fino-a-4-18-5-4-22-2-.html" class="card-title">CVE-2026-128984 | Apache Camel fino a 4.18.5/4.22.2/4.23.x SFTP directory traversal</a>
+      <p class="card-desc">È stata rilevata una vulnerabilità di livello critico in Apache Camel fino a 4.18.5/4.22.2/4.23.x. É interessato una funzione sconosciuta de...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#59</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-43-cve-2026-130612-apache-camel-fino-a-4-18-5-4-22-2-.html" class="card-title">CVE-2026-130612 | Apache Camel fino a 4.18.5/4.22.2/4.23.9 Core escalationi di privilegi</a>
+      <p class="card-desc">Una vulnerabilità di livello critico è stata rilevata in Apache Camel fino a 4.18.5/4.22.2/4.23.9. Riguarda una funzione sconosciuta del com...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#60</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-44-cve-2026-126635-apache-camel-fino-a-4-23-x-odata-r.html" class="card-title">CVE-2026-126635 | Apache Camel fino a 4.23.x OData rivelazione di informazioni</a>
+      <p class="card-desc">È stata trovata una vulnerabilità classificata come problematico in Apache Camel fino a 4.23.x. Viene interessata una funzione sconosciuta a...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#61</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-45-cve-2026-132828-apache-camel-fino-a-4-22-2-4-23-x-.html" class="card-title">CVE-2026-132828 | Apache Camel fino a 4.22.2/4.23.x Vertx HTTP DefaultVertxHttpBinding.prepareHttpRequest cifratura debole</a>
+      <p class="card-desc">È stata scoperta una vulnerabilità classificata come problematico in Apache Camel fino a 4.22.2/4.23.x. Si considera coinvolta una funzione ...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#62</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-46-cve-2026-128982-apache-camel-fino-a-4-18-5-4-22-2-.html" class="card-title">CVE-2026-128982 | Apache Camel fino a 4.18.5/4.22.2/4.23.x camel-wordpress escalationi di privilegi</a>
+      <p class="card-desc">È stata rilevata una vulnerabilità classificata come critico in Apache Camel fino a 4.18.5/4.22.2/4.23.x. Risulta coinvolta una funzione sco...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#63</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-47-cve-2026-120400-apache-camel-fino-a-4-18-5-4-22-2-.html" class="card-title">CVE-2026-120400 | Apache Camel fino a 4.18.5/4.22.2/4.23.x Netty HTTP NettyHttpComponent.createEndpoint autenticazione debole</a>
+      <p class="card-desc">È stata individuata una vulnerabilità classificata come problematico in Apache Camel fino a 4.18.5/4.22.2/4.23.x. Da questa vulnerabilità è ...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#64</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-55-cve-2026-143958-signoz-signoz-mcp-server-fino-a-0-.html" class="card-title">CVE-2026-143958 | SigNoz signoz-mcp-server fino a 0.17.x X-SigNoz-URL/signoz_url escalationi di privilegi</a>
+      <p class="card-desc">Una vulnerabilità di livello problematico è stata rilevata in SigNoz signoz-mcp-server fino a 0.17.x. Riguarda una funzione sconosciuta. La ...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#65</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-57-cve-2026-137842-zimbra-collaboration-suite-fino-a-.html" class="card-title">CVE-2026-137842 | Zimbra Collaboration Suite fino a 10.1.21 HTML Sanitizer escalationi di privilegi</a>
+      <p class="card-desc">È stata scoperta una vulnerabilità classificata come problematico in Zimbra Collaboration Suite fino a 10.1.21. Si considera coinvolta una f...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#66</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-58-cve-2026-137843-zimbra-collaboration-suite-fino-a-.html" class="card-title">CVE-2026-137843 | Zimbra Collaboration Suite fino a 10.1.21 GrantPermissionRequest GrantPermissionRequest handler escalationi di privilegi</a>
+      <p class="card-desc">È stata rilevata una vulnerabilità classificata come estremamente critico in Zimbra Collaboration Suite fino a 10.1.21. Risulta coinvolta un...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#67</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-60-cve-2026-96426-dormakaba-access-manager-compact-re.html" class="card-title">CVE-2026-96426 | dormakaba Access Manager/Compact Reader/Remote Reader BPA9 Protocol autenticazione debole</a>
+      <p class="card-desc">Un punto di debole di livello critico è stato rilevato in dormakaba Access Manager, Compact Reader and Remote Reader. É interessato una funz...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#68</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-61-cve-2026-96427-dormakaba-compact-reader-9104-9110-.html" class="card-title">CVE-2026-96427 | dormakaba Compact Reader 9104/9110/9112/9115 Background Debug Mode rivelazione di informazioni</a>
+      <p class="card-desc">Un punto di criticita di livello problematico è stato rilevato in dormakaba Compact Reader 9104/9110/9112/9115. Riguarda una funzione sconos...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#69</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-62-cve-2026-112253-apache-camel-fino-a-4-18-5-4-22-2-.html" class="card-title">CVE-2026-112253 | Apache Camel fino a 4.18.5/4.22.2/4.23.x XSLT Saxon XsltSaxonAggregationStrategy XML External Entity</a>
+      <p class="card-desc">In Apache Camel fino a 4.18.5/4.22.2/4.23.x è stato trovato un punto critico di livello critico. Viene interessata una funzione sconosciuta ...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#70</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-63-cve-2026-137844-zimbra-collaboration-suite-fino-a-.html" class="card-title">CVE-2026-137844 | Zimbra Collaboration Suite fino a 10.1.21 Two-Factor Authentication escalationi di privilegi</a>
+      <p class="card-desc">In Zimbra Collaboration Suite fino a 10.1.21 è stata rilevato un punto critico di livello critico. Si considera coinvolta una funzione scono...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#71</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-64-cve-2026-143959-signoz-signoz-mcp-server-fino-a-0-.html" class="card-title">CVE-2026-143959 | SigNoz signoz-mcp-server fino a 0.17.x X-SigNoz-URL rivelazione di informazioni</a>
+      <p class="card-desc">Un punto critico di livello problematico è stato rilevato in SigNoz signoz-mcp-server fino a 0.17.x. Risulta coinvolta una funzione sconosci...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#72</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-65-cve-2026-137847-zimbra-collaboration-suite-fino-a-.html" class="card-title">CVE-2026-137847 | Zimbra Collaboration Suite fino a 10.1.20 Password Recovery cifratura debole</a>
+      <p class="card-desc">In Zimbra Collaboration Suite fino a 10.1.20 stata rilevata una vulnerabilità di livello problematico. Da questa vulnerabilità è interessato...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#73</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-66-cve-2026-93646-zimbra-collaboration-suite-fino-a-1.html" class="card-title">CVE-2026-93646 | Zimbra Collaboration Suite fino a 10.1.20 OnlyOffice Integration escalationi di privilegi</a>
+      <p class="card-desc">È stata rilevata una vulnerabilità di livello estremamente critico in Zimbra Collaboration Suite fino a 10.1.20. É interessato una funzione ...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#74</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-67-cve-2026-93645-zimbra-collaboration-suite-fino-a-1.html" class="card-title">CVE-2026-93645 | Zimbra Collaboration Suite fino a 10.1.21 Statistics Monitoring escalationi di privilegi</a>
+      <p class="card-desc">Una vulnerabilità di livello estremamente critico è stata rilevata in Zimbra Collaboration Suite fino a 10.1.21. Riguarda una funzione scono...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#75</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-68-cve-2026-112194-apache-camel-fino-a-4-18-5-4-22-2-.html" class="card-title">CVE-2026-112194 | Apache Camel fino a 4.18.5/4.22.2/4.23.x Smooks XML External Entity</a>
+      <p class="card-desc">È stata trovata una vulnerabilità classificata come critico in Apache Camel fino a 4.18.5/4.22.2/4.23.x. Viene interessata una funzione scon...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#76</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-69-cve-2026-116629-apache-camel-fino-a-4-18-5-4-22-2-.html" class="card-title">CVE-2026-116629 | Apache Camel fino a 4.18.5/4.22.2/4.23.x Camel-Cometd escalationi di privilegi</a>
+      <p class="card-desc">È stata scoperta una vulnerabilità classificata come problematico in Apache Camel fino a 4.18.5/4.22.2/4.23.x. Si considera coinvolta una fu...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#77</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-70-cve-2026-93644-zimbra-collaboration-suite-fino-a-1.html" class="card-title">CVE-2026-93644 | Zimbra Collaboration Suite fino a 10.1.21 OnlyOffice Integration escalationi di privilegi</a>
+      <p class="card-desc">È stata rilevata una vulnerabilità classificata come problematico in Zimbra Collaboration Suite fino a 10.1.21. Risulta coinvolta una funzio...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#78</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-71-cve-2026-114367-apache-camel-fino-a-4-18-5-4-22-2-.html" class="card-title">CVE-2026-114367 | Apache Camel fino a 4.18.5/4.22.2/4.23.x AS2 rivelazione di informazioni</a>
+      <p class="card-desc">È stata individuata una vulnerabilità classificata come problematico in Apache Camel fino a 4.18.5/4.22.2/4.23.x. Da questa vulnerabilità è ...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#79</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-72-cve-2026-116484-apache-camel-fino-a-4-18-5-4-22-2-.html" class="card-title">CVE-2026-116484 | Apache Camel fino a 4.18.5/4.22.2/4.23.x Shiro SecurityUtils.getSubject autenticazione debole</a>
+      <p class="card-desc">Un punto di debole di livello critico è stato rilevato in Apache Camel fino a 4.18.5/4.22.2/4.23.x. É interessato la funzione SecurityUtils....</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#80</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-73-cve-2026-116628-apache-camel-fino-a-4-18-5-4-22-2-.html" class="card-title">CVE-2026-116628 | Apache Camel fino a 4.18.5/4.22.2/4.23.x Minio cifratura debole</a>
+      <p class="card-desc">Un punto di criticita di livello problematico è stato rilevato in Apache Camel fino a 4.18.5/4.22.2/4.23.x. Riguarda una funzione sconosciut...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#81</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-74-cve-2026-116379-apache-camel-fino-a-4-18-5-4-22-2-.html" class="card-title">CVE-2026-116379 | Apache Camel fino a 4.18.5/4.22.2/4.23.x OAuth rivelazione di informazioni</a>
+      <p class="card-desc">In Apache Camel fino a 4.18.5/4.22.2/4.23.x è stato trovato un punto critico di livello problematico. Viene interessata una funzione sconosc...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#82</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-75-cve-2026-116377-apache-camel-fino-a-4-18-5-4-22-2-.html" class="card-title">CVE-2026-116377 | Apache Camel fino a 4.18.5/4.22.2/4.23.x Stripe rivelazione di informazioni</a>
+      <p class="card-desc">In Apache Camel fino a 4.18.5/4.22.2/4.23.x è stata rilevato un punto critico di livello problematico. Si considera coinvolta una funzione s...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#83</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-76-cve-2026-113632-apache-camel-fino-a-4-18-5-4-22-2-.html" class="card-title">CVE-2026-113632 | Apache Camel fino a 4.18.5/4.22.2/4.23.x google-mail rivelazione di informazioni</a>
+      <p class="card-desc">Un punto critico di livello problematico è stato rilevato in Apache Camel fino a 4.18.5/4.22.2/4.23.x. Risulta coinvolta una funzione sconos...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#84</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-77-cve-2026-111580-apache-camel-fino-a-4-23-x-netty-r.html" class="card-title">CVE-2026-111580 | Apache Camel fino a 4.23.x Netty rivelazione di informazioni</a>
+      <p class="card-desc">In Apache Camel fino a 4.23.x stata rilevata una vulnerabilità di livello problematico. Da questa vulnerabilità è interessato una funzione s...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#85</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-78-cve-2026-117529-apache-camel-fino-a-4-18-5-4-22-2-.html" class="card-title">CVE-2026-117529 | Apache Camel fino a 4.18.5/4.22.2/4.23.x Camel LRA escalationi di privilegi</a>
+      <p class="card-desc">È stata rilevata una vulnerabilità di livello critico in Apache Camel fino a 4.18.5/4.22.2/4.23.x. É interessato una funzione sconosciuta de...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#86</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-79-cve-2026-115278-apache-camel-fino-a-4-18-5-4-22-2-.html" class="card-title">CVE-2026-115278 | Apache Camel fino a 4.18.5/4.22.2/4.23.x Vert.x Components autenticazione debole</a>
+      <p class="card-desc">Una vulnerabilità di livello problematico è stata rilevata in Apache Camel fino a 4.18.5/4.22.2/4.23.x. Riguarda una funzione sconosciuta de...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#87</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-80-cve-2026-115674-apache-camel-fino-a-4-18-5-4-22-2-.html" class="card-title">CVE-2026-115674 | Apache Camel fino a 4.18.5/4.22.2/4.23.x Netty HTTP escalationi di privilegi</a>
+      <p class="card-desc">È stata trovata una vulnerabilità classificata come critico in Apache Camel fino a 4.18.5/4.22.2/4.23.x. Viene interessata una funzione scon...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#88</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-81-cve-2026-115689-apache-camel-fino-a-4-18-5-4-22-2-.html" class="card-title">CVE-2026-115689 | Apache Camel fino a 4.18.5/4.22.2/4.23.x Netty HTTP autenticazione debole</a>
+      <p class="card-desc">È stata scoperta una vulnerabilità classificata come critico in Apache Camel fino a 4.18.5/4.22.2/4.23.x. Si considera coinvolta una funzion...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#89</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-82-cve-2026-111558-apache-camel-fino-a-4-18-5-4-22-2-.html" class="card-title">CVE-2026-111558 | Apache Camel fino a 4.18.5/4.22.2/4.23.x OpenSearch rivelazione di informazioni</a>
+      <p class="card-desc">È stata rilevata una vulnerabilità classificata come problematico in Apache Camel fino a 4.18.5/4.22.2/4.23.x. Risulta coinvolta una funzion...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#90</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-83-cve-2026-110481-apache-camel-fino-a-4-18-5-4-22-2-.html" class="card-title">CVE-2026-110481 | Apache Camel fino a 4.18.5/4.22.2/4.23.x Camel-Milo autenticazione debole</a>
+      <p class="card-desc">È stata individuata una vulnerabilità classificata come problematico in Apache Camel fino a 4.18.5/4.22.2/4.23.x. Da questa vulnerabilità è ...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#91</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-84-cve-2026-110477-apache-camel-fino-a-4-18-5-4-22-1-.html" class="card-title">CVE-2026-110477 | Apache Camel fino a 4.18.5/4.22.1/4.23.x GraphQL escalationi di privilegi</a>
+      <p class="card-desc">Un punto di debole di livello problematico è stato rilevato in Apache Camel fino a 4.18.5/4.22.1/4.23.x. É interessato una funzione sconosci...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#92</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-85-cve-2026-110480-apache-camel-fino-a-4-18-5-4-22-2-.html" class="card-title">CVE-2026-110480 | Apache Camel fino a 4.18.5/4.22.2/4.23.x Camel-SSH autenticazione debole</a>
+      <p class="card-desc">Un punto di criticita di livello critico è stato rilevato in Apache Camel fino a 4.18.5/4.22.2/4.23.x. Riguarda una funzione sconosciuta del...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#93</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-86-cve-2026-111476-apache-camel-fino-a-4-18-5-4-22-2-.html" class="card-title">CVE-2026-111476 | Apache Camel fino a 4.18.5/4.22.2/4.23.x Camel-Undertow escalationi di privilegi</a>
+      <p class="card-desc">In Apache Camel fino a 4.18.5/4.22.2/4.23.x è stato trovato un punto critico di livello critico. Viene interessata una funzione sconosciuta ...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#94</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-87-cve-2026-111557-apache-camel-camel-elasticsearch-r.html" class="card-title">CVE-2026-111557 | Apache Camel Camel-Elasticsearch-Rest-Client rivelazione di informazioni</a>
+      <p class="card-desc">In Apache Camel è stata rilevato un punto critico di livello problematico. Si considera coinvolta una funzione sconosciuta nel componente Ca...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#95</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-88-cve-2026-109146-apache-camel-fino-a-4-18-5-4-22-1-.html" class="card-title">CVE-2026-109146 | Apache Camel fino a 4.18.5/4.22.1/4.23.x Camel-Chunk escalationi di privilegi</a>
+      <p class="card-desc">Un punto critico di livello problematico è stato rilevato in Apache Camel fino a 4.18.5/4.22.1/4.23.x. Risulta coinvolta una funzione sconos...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#96</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-89-cve-2026-111556-apache-camel-fino-a-4-18-5-4-22-2-.html" class="card-title">CVE-2026-111556 | Apache Camel fino a 4.18.5/4.22.2/4.23.x Camel-Elasticsearch rivelazione di informazioni</a>
+      <p class="card-desc">In Apache Camel fino a 4.18.5/4.22.2/4.23.x stata rilevata una vulnerabilità di livello problematico. Da questa vulnerabilità è interessato ...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#97</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-90-cve-2026-110471-apache-camel-fino-a-4-18-5-4-22-1-.html" class="card-title">CVE-2026-110471 | Apache Camel fino a 4.18.5/4.22.1/4.23.x Camel-PQC Esecuzione di codice remoto</a>
+      <p class="card-desc">È stata rilevata una vulnerabilità di livello critico in Apache Camel fino a 4.18.5/4.22.1/4.23.x. É interessato una funzione sconosciuta de...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#98</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-92-cve-2026-109130-apache-camel-fino-a-4-18-5-4-22-1-.html" class="card-title">CVE-2026-109130 | Apache Camel fino a 4.18.5/4.22.1/4.23.x LRA escalationi di privilegi</a>
+      <p class="card-desc">È stata trovata una vulnerabilità classificata come problematico in Apache Camel fino a 4.18.5/4.22.1/4.23.x. Viene interessata una funzione...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#99</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-93-cve-2026-109112-apache-camel-fino-a-4-18-5-4-22-1-.html" class="card-title">CVE-2026-109112 | Apache Camel fino a 4.18.5/4.22.1/4.23.x Telegram autenticazione debole</a>
+      <p class="card-desc">È stata scoperta una vulnerabilità classificata come problematico in Apache Camel fino a 4.18.5/4.22.1/4.23.x. Si considera coinvolta una fu...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#100</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-95-cve-2026-107489-apache-camel-fino-a-4-22-2-4-23-x-.html" class="card-title">CVE-2026-107489 | Apache Camel fino a 4.22.2/4.23.x A2A autenticazione debole</a>
+      <p class="card-desc">È stata individuata una vulnerabilità classificata come problematico in Apache Camel fino a 4.22.2/4.23.x. Da questa vulnerabilità è interes...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#101</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-96-cve-2026-109128-apache-camel-fino-a-4-18-5-4-22-1-.html" class="card-title">CVE-2026-109128 | Apache Camel fino a 4.18.5/4.22.1/4.23.x LRA autenticazione debole</a>
+      <p class="card-desc">Un punto di debole di livello problematico è stato rilevato in Apache Camel fino a 4.18.5/4.22.1/4.23.x. É interessato una funzione sconosci...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#102</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-97-cve-2026-127042-apache-camel-fino-a-4-18-5-4-22-2-.html" class="card-title">CVE-2026-127042 | Apache Camel fino a 4.18.5/4.22.2/4.23.x camel-whatsapp rivelazione di informazioni</a>
+      <p class="card-desc">Un punto di criticita di livello problematico è stato rilevato in Apache Camel fino a 4.18.5/4.22.2/4.23.x. Riguarda una funzione sconosciut...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#103</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-98-cve-2026-107487-apache-camel-fino-a-4-18-5-4-22-2-.html" class="card-title">CVE-2026-107487 | Apache Camel fino a 4.18.5/4.22.2/4.23.x Thrift rivelazione di informazioni</a>
+      <p class="card-desc">In Apache Camel fino a 4.18.5/4.22.2/4.23.x è stato trovato un punto critico di livello problematico. Viene interessata una funzione sconosc...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#104</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-99-cve-2026-107505-apache-camel-fino-a-4-18-5-4-22-2-.html" class="card-title">CVE-2026-107505 | Apache Camel fino a 4.18.5/4.22.2/4.23.9 Thrift required-client-authentication autenticazione debole</a>
+      <p class="card-desc">In Apache Camel fino a 4.18.5/4.22.2/4.23.9 è stata rilevato un punto critico di livello critico. Si considera coinvolta una funzione sconos...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#105</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-100-cve-2026-107486-apache-camel-fino-a-4-18-5-4-22-2-.html" class="card-title">CVE-2026-107486 | Apache Camel fino a 4.18.5/4.22.2/4.23.x camel-thrift cifratura debole</a>
+      <p class="card-desc">Un punto critico di livello problematico è stato rilevato in Apache Camel fino a 4.18.5/4.22.2/4.23.x. Risulta coinvolta una funzione sconos...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#106</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-101-lunex-stealer-targets-european-hospitality-firms-w.html" class="card-title">Lunex Stealer Targets European Hospitality Firms With Fake Google Translate Extension</a>
+      <p class="card-desc">Cybersecurity researchers have disclosed details of a new delivery chain that has been used to deliver an information stealer and malware-as...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#107</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-102-how-hackers-exploit-mfa-webinar-reveals-lessons-fr.html" class="card-title">How Hackers Exploit MFA: Webinar Reveals Lessons From 6,000 Real-World Attacks</a>
+      <p class="card-desc">Having multi-factor authentication (MFA) in place doesn&#39;t mean your organization is safe from account takeover. Attackers are using AI to cr...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#108</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-103-patches-take-weeks-here-s-what-to-do-until-then.html" class="card-title">Patches Take Weeks, Here&#39;s What to Do Until Then</a>
+      <p class="card-desc">When a new vulnerability comes out, most teams wait for the patch. The problem is that’s usually still weeks away, and exposure starts long ...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#109</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-105-autonomous-ai-hacker-targets-perplexity-reportedly.html" class="card-title">Autonomous AI Hacker Targets Perplexity, Reportedly Breaches Two Other Companies</a>
+      <p class="card-desc">Artificial intelligence (AI) company Perplexity has disclosed that its infrastructure was the target of an unsuccessful attack conducted by ...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#110</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-106-nsa-urges-immediate-post-quantum-migration-after-u.html" class="card-title">NSA Urges Immediate Post-Quantum Migration After Undisclosed AI Cryptography Discoveries</a>
+      <p class="card-desc">The U.S. National Security Agency yesterday told the owners, operators, and vendors of National Security Systems (NSS) to accelerate their t...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#111</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-108-iran-linked-hackers-escalate-campaign-targeting-u-.html" class="card-title">Iran-Linked Hackers Escalate Campaign Targeting U.S. and U.K. Water and Energy Systems</a>
+      <p class="card-desc">A pro-Iranian group has been linked to a &quot;sustained campaign&quot; targeting internet-exposed industrial control systems (ICS) spanning water, wa...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#112</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-109-how-attackers-are-adapting-clickfix-into-longer-at.html" class="card-title">How Attackers Are Adapting ClickFix Into Longer Attack Chains</a>
+      <p class="card-desc">ClickFix is no longer just a script download. See how attackers use it for malvertising lures, lateral movement, and RATS, and how to break ...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#113</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-110-device-code-phishing-campaign-plants-rogue-devices.html" class="card-title">Device-code phishing campaign plants rogue devices in 305 Entra tenants</a>
+      <p class="card-desc">Hackers in an ongoing device code phishing campaign registered more than 400 rogue Windows devices in Microsoft Entra ID environments across...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#114</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-111-zero-click-attacks-in-microsoft-365-copilot-enable.html" class="card-title">Zero-Click attacks in Microsoft 365 Copilot enabled data theft</a>
+      <p class="card-desc">Three zero-click attacks, collectively called ReLeak, bypass prompt injection protections in Microsoft 365 Copilot and could let an attacker...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#115</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-113-microsoft-november-windows-updates-break-autodesk-.html" class="card-title">Microsoft: November Windows updates break Autodesk cloud sync</a>
+      <p class="card-desc">Microsoft says Autodesk users are experiencing cloud sync errors after installing the November 2026 Windows 11 security update (KB5132061) o...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#116</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-114-port-of-rotterdam-authority-discloses-data-breach-.html" class="card-title">Port of Rotterdam Authority discloses data breach after cyberattack</a>
+      <p class="card-desc">The Port of Rotterdam Authority says that threat actors have gained access to employees&#39; personal information in a recent cyberattack. [...]</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#117</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-115-microsoft-recent-windows-updates-cause-boot-issues.html" class="card-title">Microsoft: Recent Windows updates cause boot issues on some PCs</a>
+      <p class="card-desc">Microsoft has confirmed that Windows 11 updates released since October 2026 are causing boot issues on systems with outdated PxHlpa64.sys dr...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#118</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-116-osaic-wealth-data-breach-impacts-personal-info-of-.html" class="card-title">Osaic Wealth data breach impacts personal info of 3.3 million people</a>
+      <p class="card-desc">Independent broker-dealer and investment adviser Osaic Wealth is notifying customers about a security breach that exposed sensitive personal...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#119</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-117-autonomous-ai-attack-targeted-perplexity-to-steal-.html" class="card-title">Autonomous AI attack targeted Perplexity to steal cloud credentials</a>
+      <p class="card-desc">Perplexity was targeted by an autonomous AI hacking agent in an unsuccessful attempt to steal cloud credentials that would provide access to...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#120</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-118-new-tzrat-android-malware-silently-livestreams-vic.html" class="card-title">New TZRat Android malware silently livestreams victims’ screens</a>
+      <p class="card-desc">A newly discovered Android remote access trojan (RAT) called TZRat can livestream everything displayed on a device without triggering a shar...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#121</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-119-ai-pentest-tool-used-to-breach-isp-s-linux-servers.html" class="card-title">AI pentest tool used to breach ISP’s Linux servers, steal customer data</a>
+      <p class="card-desc">Hackers using the penetration-testing framework CyberStrikeAI breached the Linux systems of an internet service provider (ISP) to query subs...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#122</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-120-foxconn-confirms-security-breach-after-hackers-dem.html" class="card-title">Foxconn confirms security breach after hackers demand $15 million</a>
+      <p class="card-desc">Electronics manufacturing giant Foxconn has confirmed a security breach after a threat actor known as WhiteArmor claimed it stole 55 GB of d...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#123</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-121-ai-agents-are-turning-the-open-web-into-a-checkpoi.html" class="card-title">AI Agents Are Turning the Open Web Into a Checkpoint Web</a>
+      <p class="card-desc">AI agents and automated traffic are changing the open web, with platforms increasingly requiring proof of identity to protect their services...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#124</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-122-pcloud-confirms-hackers-accessed-encrypted-passwor.html" class="card-title">pCloud confirms hackers accessed encrypted password vaults</a>
+      <p class="card-desc">pCloud Pass has notified users that encrypted copies of their vault data were exposed during the recently disclosed cyberattack. [...]</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#125</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-123-cyberattacks-on-ghanaian-banks-spark-fears-of-ai-s.html" class="card-title">Cyberattacks on Ghanaian Banks Spark Fears of &#39;AI Swarms&#39;</a>
+      <p class="card-desc">Vague official statements and unconfirmed reports plunged the African country into confusion amid widespread attacks on financial services f...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#126</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-124-hugging-face-kills-3-500-pages-pushing-fake-game-c.html" class="card-title">Hugging Face Kills 3,500 Pages Pushing Fake Game Cheats</a>
+      <p class="card-desc">Gamers who took the bait were directed to download information-stealing malware disguised as cheats and tools for popular games.</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#127</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-125-fast-but-noisy-cyberstrikeai-assisted-attack-hits-.html" class="card-title">Fast But Noisy CyberStrikeAI-Assisted Attack Hits ISP</a>
+      <p class="card-desc">AI agents hit subscriber data in seven minutes, but that same speed and adaptation also left a bigger footprint for defenders to catch.</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#128</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-126-microsoft-365-copilot-0-click-flaws-let-hackers-st.html" class="card-title">Microsoft 365 Copilot 0-Click Flaws Let Hackers Steal Data Through Unopened Emails</a>
+      <p class="card-desc">Microsoft has patched three zero-click flaws in Microsoft 365 Copilot that could let an outside attacker steal confidential company data wit...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#129</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-127-eu-warns-millions-of-facebook-and-instagram-scam-a.html" class="card-title">EU Warns Millions of Facebook and Instagram Scam Ads Could Cause Financial Losses</a>
+      <p class="card-desc">On December 3, 2026, the European Commission said Meta may have breached the Digital Services Act (DSA) by failing to protect Facebook and I...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#130</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-128-china-linked-hackers-use-hijacked-routers-and-prox.html" class="card-title">China-Linked Hackers Use Hijacked Routers and Proxy Servers to Hide Cyberattacks</a>
+      <p class="card-desc">China-linked hackers are using hijacked routers and proxy servers to hide where their cyberattacks begin. A case study called ConfettiMagic ...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#131</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-129-hackers-use-fake-gta-vi-launchers-to-steal-passwor.html" class="card-title">Hackers Use Fake GTA VI Launchers to Steal Passwords and Evade Antivirus Detection</a>
+      <p class="card-desc">A fake Grand Theft Auto VI streaming client promised to let players stream the game from a console to a Windows PC. Instead, the app, market...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#132</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-130-fake-captcha-checks-on-hacked-websites-trick-windo.html" class="card-title">Fake CAPTCHA Checks on Hacked Websites Trick Windows and Mac Users Into Installing Malware</a>
+      <p class="card-desc">A fake “I’m not a robot” check on a hacked website can trick visitors into installing malware on Windows PCs and Macs. The campaign uses Cli...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#133</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-131-russian-apt29-linked-hackers-turn-hotel-wi-fi-logi.html" class="card-title">Russian APT29-Linked Hackers Turn Hotel Wi-Fi Logins Into Traps to Steal Credentials</a>
+      <p class="card-desc">Hackers linked to Russia’s APT29 espionage group turned hotel and conference Wi-Fi sign-in pages into traps that could steal work credential...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#134</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-132-chinese-speaking-hackers-using-hidden-backdoors-to.html" class="card-title">Chinese-Speaking Hackers Using Hidden Backdoors to Spy on Government Networks</a>
+      <p class="card-desc">Chinese-speaking hackers used three linked backdoors to spy on organizations in Russia and Belarus, including government agencies and resear...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#135</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-133-european-commission-it-outage-leaves-thousands-of-.html" class="card-title">European Commission IT Outage Leaves Thousands of Employees Unable to Work</a>
+      <p class="card-desc">The European Commission’s core internal IT systems went down on Thursday morning, December 3, leaving thousands of employees unable to work....</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#136</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-134-ai-powered-malware-can-decide-how-to-attack-window.html" class="card-title">AI-Powered Malware Can Decide How to Attack Windows PCs Without Human Instructions</a>
+      <p class="card-desc">A Windows remote access Trojan called Neural Override can choose what to do on an infected computer without waiting for its operator to send...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#137</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-135-new-wireshark-5-0-shows-you-which-app-sent-every-p.html" class="card-title">New Wireshark 5.0 Shows You Which App Sent Every Packet</a>
+      <p class="card-desc">Wireshark 5.0.0 can now show which local app or background service sent or received a packet, as long as that information was recorded durin...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#138</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-136-governments-tech-giants-urge-faster-transition-to-.html" class="card-title">Governments, Tech Giants Urge Faster Transition to Post-Quantum Cryptography</a>
+      <p class="card-desc">The NSA says AI developers privately disclosed discoveries affecting current cryptography, prompting calls for faster PQC adoption. The post...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#139</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-137-ciso-conversations-pascal-andrei-why-airbus-has-a-.html" class="card-title">CISO Conversations: Pascal Andrei – Why Airbus Has a CSO and Not a CISO</a>
+      <p class="card-desc">Three decades securing Airbus taught Pascal Andrei that cyber alone no longer covers the threat. Hence CSO, not CISO. The post CISO Conversa...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#140</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-139-accenture-responds-to-inc-ransomware-group-s-data-.html" class="card-title">Accenture Responds to INC Ransomware Group’s Data Theft Claims</a>
+      <p class="card-desc">Accenture says the incident is limited to a service delivery environment for one client after INC claimed to steal 35 GB of data. The post A...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#141</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-141-android-s-december-2026-updates-patch-vulnerabilit.html" class="card-title">Android’s December 2026 Updates Patch Vulnerabilities, Improve Protections</a>
+      <p class="card-desc">Google rolled out enhanced security and privacy features and improved scam protections for more Android users. The post Android’s December 2...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#142</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-142-aikido-security-s-valuation-climbs-to-4b-with-370m.html" class="card-title">Aikido Security’s Valuation Climbs to $4B With $370M Funding Round</a>
+      <p class="card-desc">The Belgian company’s new funding comes less than a year after it reached unicorn status with a $60 million Series B. The post Aikido Securi...</p>
+    </div>
+</div>
+
+<div class="no-results" id="no-results">
+  <p>Nessun risultato trovato</p>
+</div>
+
+<footer class="footer">
+  <p>Cyber Security News Dashboard - Generato automaticamente senza amore o sentimento</p>
+  <p>Creato (con n8n e un pochino di javascript scritto da un LLM) da: <a href="https://www.linkedin.com/in/mocciaalessandro" target="_blank">Alessandro</a></p>
+</footer>
+
+<script>
+(function() {
+  const cards = document.querySelectorAll('.card');
+  const buttons = document.querySelectorAll('[data-filter]');
+  const searchInput = document.getElementById('search');
+  const noResults = document.getElementById('no-results');
+  
+  let currentFilter = 'all';
+  let searchTerm = '';
+
+  const filterCards = () => {
+    let visibleCount = 0;
+    
+    cards.forEach(card => {
+      const matchesFilter = currentFilter === 'all' || card.dataset.severity === currentFilter;
+      const matchesSearch = !searchTerm || card.textContent.toLowerCase().includes(searchTerm);
+      const isVisible = matchesFilter && matchesSearch;
+      
+      card.style.display = isVisible ? 'block' : 'none';
+      if (isVisible) visibleCount++;
+    });
+    
+    noResults.style.display = visibleCount === 0 ? 'block' : 'none';
+  };
+
+  buttons.forEach(btn => {
+    btn.addEventListener('click', () => {
+      buttons.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      currentFilter = btn.dataset.filter;
+      filterCards();
+    });
+  });
+
+  let debounceTimer;
+  searchInput.addEventListener('input', (e) => {
+    clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(() => {
+      searchTerm = e.target.value.toLowerCase();
+      filterCards();
+    }, 150);
+  });
+})();
+</script>
+
+</body>
+</html>
