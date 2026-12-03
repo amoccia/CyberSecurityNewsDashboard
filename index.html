@@ -1,0 +1,1397 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cyber Security News Dashboard</title>
+  <style>
+    :root {
+      --bg: #0a0a0a;
+      --primary: #00ff9f;
+      --primary-dim: #00cc7a;
+      --card-bg: #111;
+      --border: rgba(0, 255, 159, 0.2);
+    }
+    * { box-sizing: border-box; }
+    body {
+      background: var(--bg);
+      color: var(--primary);
+      font-family: 'JetBrains Mono', 'Fira Code', monospace;
+      margin: 0;
+      padding: 20px;
+      line-height: 1.5;
+    }
+    .header {
+      text-align: center;
+      margin-bottom: 30px;
+    }
+    .header h1 {
+      font-size: clamp(1.2rem, 4vw, 2rem);
+      text-shadow: 0 0 20px var(--primary);
+      margin: 0 0 10px 0;
+    }
+    .header time {
+      font-size: 0.85rem;
+      opacity: 0.7;
+    }
+    .stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+      margin-bottom: 25px;
+    }
+    .stat {
+      padding: 8px 15px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 13px;
+      background: var(--card-bg);
+    }
+    .stat.critical { border-color: #ff4444; }
+    .stat.high { border-color: #ff8c00; }
+    .stat.medium { border-color: #ffd700; }
+    .stat.low { border-color: var(--primary-dim); }
+    .controls {
+      max-width: 900px;
+      margin: 0 auto 25px;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .search-wrapper {
+      flex: 1;
+      min-width: 200px;
+      position: relative;
+    }
+    .search-wrapper::before {
+      content: '🔍';
+      position: absolute;
+      left: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 14px;
+    }
+    input {
+      width: 100%;
+      padding: 10px 10px 10px 35px;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--primary);
+      font-family: inherit;
+      font-size: 14px;
+      transition: border-color 0.2s;
+    }
+    input:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+    .filter-buttons {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+    button {
+      padding: 10px 15px;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--primary);
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 13px;
+      transition: all 0.2s;
+    }
+    button:hover, button.active {
+      background: var(--primary);
+      color: var(--bg);
+    }
+    .container {
+      max-width: 900px;
+      margin: auto;
+      display: grid;
+      gap: 15px;
+    }
+    .card {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 15px;
+      background: var(--card-bg);
+      transition: transform 0.2s, border-color 0.2s;
+    }
+    .card:hover {
+      transform: translateY(-2px);
+      border-color: var(--primary);
+    }
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .index {
+      font-size: 12px;
+      opacity: 0.6;
+    }
+    .badge {
+      font-size: 10px;
+      padding: 3px 8px;
+      border-radius: 4px;
+      text-transform: uppercase;
+      font-weight: bold;
+    }
+    .critical { background: #ff4444; color: #fff; }
+    .high { background: #ff8c00; color: #000; }
+    .medium { background: #ffd700; color: #000; }
+    .low { background: var(--primary-dim); color: #000; }
+    .card-title {
+      display: block;
+      color: var(--primary);
+      text-decoration: none;
+      font-weight: bold;
+      margin-bottom: 8px;
+      line-height: 1.4;
+    }
+    .card-title:hover { text-decoration: underline; }
+    .card-desc {
+      font-size: 12px;
+      color: var(--primary-dim);
+      margin: 0;
+    }
+    .no-results {
+      text-align: center;
+      padding: 40px;
+      opacity: 0.6;
+      display: none;
+    }
+    .footer {
+      margin-top: 30px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+      font-size: 0.8rem;
+      opacity: 0.6;
+      text-align: center;
+    }
+    @media (max-width: 600px) {
+      .controls { flex-direction: column; }
+      .filter-buttons { width: 100%; justify-content: center; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <h1>🛡️ CYBER SECURITY NEWS DASHBOARD</h1>
+  <time datetime="2026-12-03T02:03:45.315Z">03/12/2026, 02:03</time>
+</div>
+
+<div class="stats">
+  <div class="stat">📊 Totale: <strong>141</strong></div>
+  <div class="stat critical">🔴 Critical: <strong>3</strong></div>
+  <div class="stat high">🟠 High: <strong>2</strong></div>
+  <div class="stat medium">🟡 Medium: <strong>6</strong></div>
+  <div class="stat low">🟢 Low: <strong>130</strong></div>
+</div>
+
+<div class="controls">
+  <div class="search-wrapper">
+    <input type="search" id="search" placeholder="Cerca nelle notizie..." aria-label="Cerca">
+  </div>
+  <div class="filter-buttons">
+    <button class="active" data-filter="all">Tutte</button>
+    <button data-filter="critical">Critical</button>
+    <button data-filter="high">High</button>
+    <button data-filter="medium">Medium</button>
+    <button data-filter="low">Low</button>
+  </div>
+</div>
+
+<div class="container" id="cards">
+  
+    <div class="card" data-severity="critical">
+      <div class="card-top">
+        <span class="index">#01</span>
+        <span class="badge critical">critical</span>
+      </div>
+      <a href="news-103-new-django4shell-vulnerability-enables-django-rce-.html" class="card-title">New Django4Shell Vulnerability Enables Django RCE via GeoDjango Form Validation</a>
+      <p class="card-desc">The maintainers of Django have released versions 6.1.4, 6.0.11, and 5.2.20 to address seven security vulnerabilities, including a critical s...</p>
+    </div>
+    <div class="card" data-severity="critical">
+      <div class="card-top">
+        <span class="index">#02</span>
+        <span class="badge critical">critical</span>
+      </div>
+      <a href="news-128-critical-gemini-cli-vulnerability-lets-hackers-run.html" class="card-title">Critical Gemini CLI Vulnerability Lets Hackers Run Malicious Commands Without Login</a>
+      <p class="card-desc">A critical vulnerability in Google Gemini CLI’s automated GitHub Actions workflows could let remote attackers execute commands and read sens...</p>
+    </div>
+    <div class="card" data-severity="critical">
+      <div class="card-top">
+        <span class="index">#03</span>
+        <span class="badge critical">critical</span>
+      </div>
+      <a href="news-135-chrome-158-update-patches-229-vulnerabilities.html" class="card-title">Chrome 158 Update Patches 229 Vulnerabilities</a>
+      <p class="card-desc">Use-after-free was the most common type of bug, and the update patched 101 of them, including 14 rated ‘critical’. The post Chrome 158 Updat...</p>
+    </div>
+    <div class="card" data-severity="high">
+      <div class="card-top">
+        <span class="index">#04</span>
+        <span class="badge high">high</span>
+      </div>
+      <a href="news-124-django4shell-high-severity-flaw-could-let-hackers-.html" class="card-title">Django4Shell High-Severity Flaw Could Let Hackers Execute Malicious Code on Web Servers</a>
+      <p class="card-desc">Django released security updates on December 2, 2026, to fix a high-severity flaw that could let attackers run malicious code on web servers...</p>
+    </div>
+    <div class="card" data-severity="high">
+      <div class="card-top">
+        <span class="index">#05</span>
+        <span class="badge high">high</span>
+      </div>
+      <a href="news-126-node-js-issues-security-alert-over-high-severity-f.html" class="card-title">Node.js Issues Security Alert Over High-Severity Flaws Affecting Three Major Versions</a>
+      <p class="card-desc">The Node.js project has issued a security alert for its 26.x, 24.x, and 22.x release lines. Maintainers plan to publish updates on or shortl...</p>
+    </div>
+    <div class="card" data-severity="medium">
+      <div class="card-top">
+        <span class="index">#06</span>
+        <span class="badge medium">medium</span>
+      </div>
+      <a href="news-6-cve-2026-142622-laravel-fino-a-12-52-x-broadcaster.html" class="card-title">CVE-2026-142622 | Laravel fino a 12.52.x Broadcasters /broadcasting/auth callback cross site request forgery</a>
+      <p class="card-desc">In Laravel fino a 12.52.x è stato trovato un punto critico di livello problematico. Viene interessata una funzione sconosciuta appartenente ...</p>
+    </div>
+    <div class="card" data-severity="medium">
+      <div class="card-top">
+        <span class="index">#07</span>
+        <span class="badge medium">medium</span>
+      </div>
+      <a href="news-12-cve-2026-1240-ibm-security-directory-integrator-we.html" class="card-title">CVE-2026-1240 | IBM Security Directory Integrator Web UI cross site scripting</a>
+      <p class="card-desc">È stata trovata una vulnerabilità classificata come problematico in IBM Security Directory Integrator and Verify Directory Integrator. Viene...</p>
+    </div>
+    <div class="card" data-severity="medium">
+      <div class="card-top">
+        <span class="index">#08</span>
+        <span class="badge medium">medium</span>
+      </div>
+      <a href="news-58-cve-2026-141460-devolutions-server-fino-a-2026-3-1.html" class="card-title">CVE-2026-141460 | Devolutions Server fino a 2026.3.15.0 Web Interface API Path Parameter cross site request forgery (EUVD-2026-141843)</a>
+      <p class="card-desc">È stata rilevata una vulnerabilità di livello problematico in Devolutions Server fino a 2026.3.15.0. É interessato una funzione sconosciuta ...</p>
+    </div>
+    <div class="card" data-severity="medium">
+      <div class="card-top">
+        <span class="index">#09</span>
+        <span class="badge medium">medium</span>
+      </div>
+      <a href="news-70-cve-2026-141556-fedora-python-lxml-html-clean-fino.html" class="card-title">CVE-2026-141556 | fedora-python lxml_html_clean fino a 0.4.6 Cleaner lxml_html_clean/clean.py cross site scripting</a>
+      <p class="card-desc">È stata rilevata una vulnerabilità di livello problematico in fedora-python lxml_html_clean fino a 0.4.6. É interessato una funzione sconosc...</p>
+    </div>
+    <div class="card" data-severity="medium">
+      <div class="card-top">
+        <span class="index">#10</span>
+        <span class="badge medium">medium</span>
+      </div>
+      <a href="news-72-cve-2026-141555-fedora-python-lxml-html-clean-fino.html" class="card-title">CVE-2026-141555 | fedora-python lxml-html-clean fino a 0.4.6 Cleaner lxml_html_clean/clean.py kill_conditional_comments cross site scripting</a>
+      <p class="card-desc">È stata trovata una vulnerabilità classificata come problematico in fedora-python lxml-html-clean fino a 0.4.6. Viene interessata una funzio...</p>
+    </div>
+    <div class="card" data-severity="medium">
+      <div class="card-top">
+        <span class="index">#11</span>
+        <span class="badge medium">medium</span>
+      </div>
+      <a href="news-90-cve-2026-18543-fortra-goanywhere-mft-fino-a-7-10-2.html" class="card-title">CVE-2026-18543 | Fortra GoAnywhere MFT fino a 7.10.2 Dashboard Gadget cross site scripting</a>
+      <p class="card-desc">In Fortra GoAnywhere MFT fino a 7.10.2 è stato trovato un punto critico di livello problematico. Viene interessata una funzione sconosciuta ...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#12</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-1-cve-2026-142611-laravel-fino-a-12-72-x-13-42-x-inp.html" class="card-title">CVE-2026-142611 | Laravel fino a 12.72.x/13.42.x Input Validation extractValuesForWildcards escalationi di privilegi</a>
+      <p class="card-desc">È stata scoperta una vulnerabilità classificata come critico in Laravel fino a 12.72.x/13.42.x. Si considera coinvolta una funzione sconosci...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#13</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-2-cve-2026-142626-laravel-fino-a-12-72-x-13-42-x-mai.html" class="card-title">CVE-2026-142626 | Laravel fino a 12.72.x/13.42.x Mail Notifications withSecuredEncoding escalationi di privilegi</a>
+      <p class="card-desc">È stata rilevata una vulnerabilità classificata come problematico in Laravel fino a 12.72.x/13.42.x. Risulta coinvolta una funzione sconosci...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#14</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-3-cve-2026-142624-laravel-fino-a-12-71-x-13-42-x-val.html" class="card-title">CVE-2026-142624 | Laravel fino a 12.71.x/13.42.x Validation validated escalationi di privilegi</a>
+      <p class="card-desc">È stata individuata una vulnerabilità classificata come critico in Laravel fino a 12.71.x/13.42.x. Da questa vulnerabilità è interessato la ...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#15</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-4-cve-2026-142634-laravel-fino-a-12-72-x-13-42-x-elo.html" class="card-title">CVE-2026-142634 | Laravel fino a 12.72.x/13.42.x Eloquent Str::studly request escalationi di privilegi</a>
+      <p class="card-desc">Un punto di debole di livello problematico è stato rilevato in Laravel fino a 12.72.x/13.42.x. É interessato la funzione Str::studly del com...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#16</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-5-cve-2026-142625-laravel-fino-a-12-71-x-13-42-x-ema.html" class="card-title">CVE-2026-142625 | Laravel fino a 12.71.x/13.42.x Email Validation negazione del servizio</a>
+      <p class="card-desc">Un punto di criticita di livello problematico è stato rilevato in Laravel fino a 12.71.x/13.42.x. Riguarda una funzione sconosciuta del comp...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#17</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-7-cve-2026-135265-hashicorp-consul-consul-enterprise.html" class="card-title">CVE-2026-135265 | HashiCorp Consul/Consul Enterprise Server RPC Transaction Endpoint negazione del servizio</a>
+      <p class="card-desc">In HashiCorp Consul and Consul Enterprise è stata rilevato un punto critico di livello problematico. Si considera coinvolta una funzione sco...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#18</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-8-cve-2026-135251-hashicorp-consul-consul-enterprise.html" class="card-title">CVE-2026-135251 | HashiCorp Consul/Consul Enterprise Transaction API escalationi di privilegi</a>
+      <p class="card-desc">Un punto critico di livello problematico è stato rilevato in HashiCorp Consul and Consul Enterprise. Risulta coinvolta una funzione sconosci...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#19</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-9-cve-2026-142608-automattic-mongoose-fino-a-6-13-12.html" class="card-title">CVE-2026-142608 | Automattic Mongoose fino a 6.13.12 race condition</a>
+      <p class="card-desc">In Automattic Mongoose fino a 6.13.12 stata rilevata una vulnerabilità di livello critico. Da questa vulnerabilità è interessato una funzion...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#20</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-10-cve-2026-135255-hashicorp-consul-consul-enterprise.html" class="card-title">CVE-2026-135255 | HashiCorp Consul/Consul Enterprise fino a 2.1.0 HTTP resource API escalationi di privilegi</a>
+      <p class="card-desc">È stata rilevata una vulnerabilità di livello problematico in HashiCorp Consul and Consul Enterprise fino a 2.1.0. É interessato una funzion...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#21</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-11-cve-2026-142610-laravel-fino-a-12-73-x-13-44-0-val.html" class="card-title">CVE-2026-142610 | Laravel fino a 12.73.x/13.44.0 Validation Rules negazione del servizio</a>
+      <p class="card-desc">Una vulnerabilità di livello problematico è stata rilevata in Laravel fino a 12.73.x/13.44.0. Riguarda una funzione sconosciuta del componen...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#22</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-13-cve-2026-142623-laravel-fino-a-12-72-x-13-42-x-jso.html" class="card-title">CVE-2026-142623 | Laravel fino a 12.72.x/13.42.x JsonSchema Deserializer JsonSchema::fromArray escalationi di privilegi</a>
+      <p class="card-desc">È stata scoperta una vulnerabilità classificata come problematico in Laravel fino a 12.72.x/13.42.x. Si considera coinvolta una funzione sco...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#23</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-14-cve-2026-142612-laravel-fino-a-12-73-x-13-37-x-jso.html" class="card-title">CVE-2026-142612 | Laravel fino a 12.73.x/13.37.x JSON negazione del servizio</a>
+      <p class="card-desc">È stata rilevata una vulnerabilità classificata come problematico in Laravel fino a 12.73.x/13.37.x. Risulta coinvolta una funzione sconosci...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#24</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-15-cve-2026-141544-convex-auth-prima-0-0-95-rate-limi.html" class="card-title">CVE-2026-141544 | Convex Auth prima 0.0.95 Rate Limiting generateVerificationToken rivelazione di informazioni</a>
+      <p class="card-desc">È stata individuata una vulnerabilità classificata come problematico in Convex Auth. Da questa vulnerabilità è interessato la funzione gener...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#25</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-16-cve-2026-142596-automattic-mongoose-fino-a-8-24-9-.html" class="card-title">CVE-2026-142596 | Automattic Mongoose fino a 8.24.9/9.12.1 Projection Sanitization sanitizeProjection escalationi di privilegi</a>
+      <p class="card-desc">Un punto di debole di livello problematico è stato rilevato in Automattic Mongoose fino a 8.24.9/9.12.1. É interessato la funzione sanitizeP...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#26</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-17-cve-2026-142595-automattic-mongoose-fino-a-6-13-12.html" class="card-title">CVE-2026-142595 | Automattic Mongoose fino a 6.13.12/7.8.13/8.24.9/9.12.1 Filter Sanitization sanitizeFilter filter rivelazione di informazioni</a>
+      <p class="card-desc">Un punto di criticita di livello problematico è stato rilevato in Automattic Mongoose fino a 6.13.12/7.8.13/8.24.9/9.12.1. Riguarda la funzi...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#27</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-18-cve-2026-142592-rack-fino-a-3-1-23-3-2-8-multipart.html" class="card-title">CVE-2026-142592 | Rack fino a 3.1.23/3.2.8 Multipart Parser Parser#tag_multipart_encoding charset negazione del servizio</a>
+      <p class="card-desc">In Rack fino a 3.1.23/3.2.8 è stato trovato un punto critico di livello problematico. Viene interessata una funzione sconosciuta appartenent...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#28</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-19-cve-2026-142594-rack-fino-a-2-2-25-3-1-23-3-2-8-mu.html" class="card-title">CVE-2026-142594 | Rack fino a 2.2.25/3.1.23/3.2.8 Multipart Parser Parser.parse_boundary escalationi di privilegi</a>
+      <p class="card-desc">In Rack fino a 2.2.25/3.1.23/3.2.8 è stata rilevato un punto critico di livello problematico. Si considera coinvolta una funzione sconosciut...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#29</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-20-cve-2026-142591-rack-fino-a-2-2-25-3-1-23-3-2-8-qu.html" class="card-title">CVE-2026-142591 | Rack fino a 2.2.25/3.1.23/3.2.8 Query Parser Rack::QueryParser escalationi di privilegi</a>
+      <p class="card-desc">Un punto critico di livello problematico è stato rilevato in Rack fino a 2.2.25/3.1.23/3.2.8. Risulta coinvolta una funzione sconosciuta del...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#30</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-21-cve-2026-142593-rack-fino-a-2-2-25-3-1-23-3-2-8-di.html" class="card-title">CVE-2026-142593 | Rack fino a 2.2.25/3.1.23/3.2.8 Directory Rack::Directory#get directory traversal</a>
+      <p class="card-desc">In Rack fino a 2.2.25/3.1.23/3.2.8 stata rilevata una vulnerabilità di livello problematico. Da questa vulnerabilità è interessato la funzio...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#31</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-22-cve-2026-142048-jetbrains-ktor-fino-a-3-6-1-autent.html" class="card-title">CVE-2026-142048 | JetBrains Ktor fino a 3.6.1 autenticazione debole (EUVD-2026-141888)</a>
+      <p class="card-desc">È stata rilevata una vulnerabilità di livello critico in JetBrains Ktor fino a 3.6.1. É interessato una funzione sconosciuta. La manipolazio...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#32</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-23-cve-2026-142047-jetbrains-ktor-fino-a-3-6-1-3-5-2-.html" class="card-title">CVE-2026-142047 | JetBrains Ktor fino a 3.6.1/3.5.2/3.4.3 JWT Authentication autenticazione debole (EUVD-2026-141887)</a>
+      <p class="card-desc">Una vulnerabilità di livello critico è stata rilevata in JetBrains Ktor fino a 3.6.1/3.5.2/3.4.3. Riguarda una funzione sconosciuta del comp...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#33</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-24-cve-2026-142046-jetbrains-ktor-fino-a-3-6-1-autent.html" class="card-title">CVE-2026-142046 | JetBrains Ktor fino a 3.6.1 autenticazione debole (EUVD-2026-141886)</a>
+      <p class="card-desc">È stata trovata una vulnerabilità classificata come critico in JetBrains Ktor fino a 3.6.1. Viene interessata una funzione sconosciuta. Per ...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#34</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-25-cve-2026-142044-jetbrains-ktor-fino-a-3-6-1-3-5-2-.html" class="card-title">CVE-2026-142044 | JetBrains Ktor fino a 3.6.1/3.5.2/3.4.3 LDAP autenticazione debole</a>
+      <p class="card-desc">È stata scoperta una vulnerabilità classificata come critico in JetBrains Ktor fino a 3.6.1/3.5.2/3.4.3. Si considera coinvolta una funzione...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#35</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-26-cve-2026-142043-jetbrains-ktor-fino-a-3-6-1-3-5-2-.html" class="card-title">CVE-2026-142043 | JetBrains Ktor fino a 3.6.1/3.5.2 Servlet rivelazione di informazioni</a>
+      <p class="card-desc">È stata rilevata una vulnerabilità classificata come problematico in JetBrains Ktor fino a 3.6.1/3.5.2. Risulta coinvolta una funzione scono...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#36</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-27-cve-2026-136858-jetbrains-teamcity-prima-2026-3-20.html" class="card-title">CVE-2026-136858 | JetBrains TeamCity prima 2026.3/2026.2.3/2026.1.7 Agent Registration escalationi di privilegi (EUVD-2026-141890)</a>
+      <p class="card-desc">È stata individuata una vulnerabilità classificata come critico in JetBrains TeamCity. Da questa vulnerabilità è interessato una funzione sc...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#37</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-28-cve-2026-142045-jetbrains-ktor-fino-a-3-6-1-shared.html" class="card-title">CVE-2026-142045 | JetBrains Ktor fino a 3.6.1 Shared Client Cache escalationi di privilegi (EUVD-2026-141885)</a>
+      <p class="card-desc">Un punto di debole di livello problematico è stato rilevato in JetBrains Ktor fino a 3.6.1. É interessato una funzione sconosciuta del compo...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#38</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-29-cve-2026-142049-jetbrains-ktor-fino-a-3-6-1-cio-en.html" class="card-title">CVE-2026-142049 | JetBrains Ktor fino a 3.6.1 CIO Engine rivelazione di informazioni (EUVD-2026-141889)</a>
+      <p class="card-desc">Un punto di criticita di livello problematico è stato rilevato in JetBrains Ktor fino a 3.6.1. Riguarda una funzione sconosciuta del compone...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#39</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-30-cve-2026-142590-rack-fino-a-2-2-25-3-1-23-3-2-8-mu.html" class="card-title">CVE-2026-142590 | Rack fino a 2.2.25/3.1.23/3.2.8 Multipart Parser Rack::Multipart::Parser escalationi di privilegi (EUVD-2026-141891)</a>
+      <p class="card-desc">In Rack fino a 2.2.25/3.1.23/3.2.8 è stato trovato un punto critico di livello critico. Viene interessata una funzione sconosciuta appartene...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#40</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-31-cve-2026-142551-vapor-jwtkit-fino-a-5-7-x-identity.html" class="card-title">CVE-2026-142551 | Vapor JWTKit fino a 5.7.x Identity Token Verification JWTSigner.swift JWTSigner.verify autenticazione debole</a>
+      <p class="card-desc">In Vapor JWTKit fino a 5.7.x è stata rilevato un punto critico di livello critico. Si considera coinvolta una funzione sconosciuta nel file ...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#41</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-32-cve-2026-136612-red-hat-openshift-service-mesh-3-2.html" class="card-title">CVE-2026-136612 | Red Hat OpenShift Service Mesh 3.2/3.3/3.4 tracing /api/tracing/check escalationi di privilegi (EUVD-2026-141871)</a>
+      <p class="card-desc">Un punto critico di livello estremamente critico è stato rilevato in Red Hat OpenShift Service Mesh 3.2/3.3/3.4. Risulta coinvolta una funzi...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#42</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-33-cve-2026-136961-sonatype-nexus-repository-fino-a-3.html" class="card-title">CVE-2026-136961 | Sonatype Nexus Repository fino a 3.98.x Git Submodule escalationi di privilegi</a>
+      <p class="card-desc">In Sonatype Nexus Repository fino a 3.98.x stata rilevata una vulnerabilità di livello problematico. Da questa vulnerabilità è interessato u...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#43</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-34-cve-2026-136960-sonatype-nexus-repository-fino-a-3.html" class="card-title">CVE-2026-136960 | Sonatype Nexus Repository fino a 3.98.x escalationi di privilegi</a>
+      <p class="card-desc">È stata rilevata una vulnerabilità di livello problematico in Sonatype Nexus Repository fino a 3.98.x. É interessato una funzione sconosciut...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#44</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-35-cve-2026-136956-sonatype-nexus-repository-3-fino-a.html" class="card-title">CVE-2026-136956 | Sonatype Nexus Repository 3 fino a 3.98.x Terraform Proxy escalationi di privilegi</a>
+      <p class="card-desc">Una vulnerabilità di livello critico è stata rilevata in Sonatype Nexus Repository 3 fino a 3.98.x. Riguarda una funzione sconosciuta del co...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#45</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-36-cve-2026-136959-sonatype-nexus-repository-fino-a-3.html" class="card-title">CVE-2026-136959 | Sonatype Nexus Repository fino a 3.98.x Git Submodule escalationi di privilegi</a>
+      <p class="card-desc">È stata trovata una vulnerabilità classificata come critico in Sonatype Nexus Repository fino a 3.98.x. Viene interessata una funzione scono...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#46</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-37-cve-2026-136954-sonatype-nexus-repository-fino-a-3.html" class="card-title">CVE-2026-136954 | Sonatype Nexus Repository fino a 3.98.x License Validation escalationi di privilegi</a>
+      <p class="card-desc">È stata scoperta una vulnerabilità classificata come critico in Sonatype Nexus Repository fino a 3.98.x. Si considera coinvolta una funzione...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#47</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-38-cve-2026-136955-sonatype-nexus-repository-fino-a-3.html" class="card-title">CVE-2026-136955 | Sonatype Nexus Repository fino a 3.97.x Script Execution escalationi di privilegi</a>
+      <p class="card-desc">È stata rilevata una vulnerabilità classificata come critico in Sonatype Nexus Repository fino a 3.97.x. Risulta coinvolta una funzione scon...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#48</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-39-cve-2026-136958-sonatype-nexus-repository-fino-a-3.html" class="card-title">CVE-2026-136958 | Sonatype Nexus Repository fino a 3.98.x CocoaPods Proxy rivelazione di informazioni</a>
+      <p class="card-desc">È stata individuata una vulnerabilità classificata come problematico in Sonatype Nexus Repository fino a 3.98.x. Da questa vulnerabilità è i...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#49</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-40-cve-2026-136952-sonatype-nexus-repository-fino-a-3.html" class="card-title">CVE-2026-136952 | Sonatype Nexus Repository fino a 3.98.x OCI Tag Permission Check escalationi di privilegi</a>
+      <p class="card-desc">Un punto di debole di livello problematico è stato rilevato in Sonatype Nexus Repository fino a 3.98.x. É interessato una funzione sconosciu...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#50</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-41-cve-2026-136957-sonatype-nexus-repository-fino-a-3.html" class="card-title">CVE-2026-136957 | Sonatype Nexus Repository fino a 3.98.x HuggingFace Proxy escalationi di privilegi</a>
+      <p class="card-desc">Un punto di criticita di livello critico è stato rilevato in Sonatype Nexus Repository fino a 3.98.x. Riguarda una funzione sconosciuta del ...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#51</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-42-cve-2026-113367-sonatype-nexus-repository-fino-a-3.html" class="card-title">CVE-2026-113367 | Sonatype Nexus Repository fino a 3.97.x Default Role escalationi di privilegi</a>
+      <p class="card-desc">In Sonatype Nexus Repository fino a 3.97.x è stato trovato un punto critico di livello critico. Viene interessata una funzione sconosciuta a...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#52</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-43-cve-2026-136953-sonatype-nexus-repository-fino-a-3.html" class="card-title">CVE-2026-136953 | Sonatype Nexus Repository fino a 3.98.x REST API Redirect</a>
+      <p class="card-desc">In Sonatype Nexus Repository fino a 3.98.x è stata rilevato un punto critico di livello problematico. Si considera coinvolta una funzione sc...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#53</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-44-cve-2026-140046-binalyze-air-fino-a-5-30-0-escalat.html" class="card-title">CVE-2026-140046 | Binalyze AIR fino a 5.30.0 escalationi di privilegi</a>
+      <p class="card-desc">Un punto critico di livello problematico è stato rilevato in Binalyze AIR fino a 5.30.0. Risulta coinvolta una funzione sconosciuta. La gest...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#54</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-45-cve-2026-140047-binalyze-air-fino-a-5-30-0-config-.html" class="card-title">CVE-2026-140047 | Binalyze AIR fino a 5.30.0 config.yml cifratura debole</a>
+      <p class="card-desc">In Binalyze AIR fino a 5.30.0 stata rilevata una vulnerabilità di livello problematico. Da questa vulnerabilità è interessato una funzione s...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#55</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-46-cve-2026-140048-binalyze-air-fino-a-5-30-0-registr.html" class="card-title">CVE-2026-140048 | Binalyze AIR fino a 5.30.0 Registration AIR.Log.txt cifratura debole</a>
+      <p class="card-desc">È stata rilevata una vulnerabilità di livello problematico in Binalyze AIR fino a 5.30.0. É interessato una funzione sconosciuta del file AI...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#56</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-47-cve-2026-140049-binalyze-air-fino-a-5-30-0-air-log.html" class="card-title">CVE-2026-140049 | Binalyze AIR fino a 5.30.0 AIR.Log.txt escalationi di privilegi</a>
+      <p class="card-desc">Una vulnerabilità di livello problematico è stata rilevata in Binalyze AIR fino a 5.30.0. Riguarda una funzione sconosciuta del file AIR.Log...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#57</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-48-cve-2026-138001-docker-sandboxes-fino-a-0-54-x-riv.html" class="card-title">CVE-2026-138001 | Docker Sandboxes fino a 0.54.x rivelazione di informazioni</a>
+      <p class="card-desc">È stata trovata una vulnerabilità classificata come problematico in Docker Sandboxes fino a 0.54.x. Viene interessata una funzione sconosciu...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#58</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-49-cve-2026-80326-ping-identity-pingidm-fino-a-8-1-1-.html" class="card-title">CVE-2026-80326 | Ping Identity PingIDM fino a 8.1.1 escalationi di privilegi</a>
+      <p class="card-desc">È stata scoperta una vulnerabilità classificata come critico in Ping Identity PingIDM fino a 8.1.1. Si considera coinvolta una funzione scon...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#59</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-50-cve-2026-142550-vapor-jwtkit-fino-a-5-7-x-jwtheade.html" class="card-title">CVE-2026-142550 | Vapor JwtKit fino a 5.7.x JWTHeaderField JWTKeyCollection.swift JWTKeyCollection.verify buffer overflow</a>
+      <p class="card-desc">È stata rilevata una vulnerabilità classificata come problematico in Vapor JwtKit fino a 5.7.x. Risulta coinvolta una funzione sconosciuta d...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#60</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-51-cve-2026-80325-ping-identity-pingidm-fino-a-8-1-1-.html" class="card-title">CVE-2026-80325 | Ping Identity PingIDM fino a 8.1.1 Policy Object Validation escalationi di privilegi</a>
+      <p class="card-desc">È stata individuata una vulnerabilità classificata come critico in Ping Identity PingIDM fino a 7.3.3/7.4.3/7.5.3/8.0.2/8.1.1. Da questa vul...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#61</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-52-cve-2026-140045-binalyze-air-fino-a-5-30-0-escalat.html" class="card-title">CVE-2026-140045 | Binalyze AIR fino a 5.30.0 escalationi di privilegi</a>
+      <p class="card-desc">Un punto di debole di livello critico è stato rilevato in Binalyze AIR fino a 5.30.0. É interessato una funzione sconosciuta. La gestione de...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#62</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-53-cve-2026-142549-vapor-jwtkit-fino-a-5-7-x-x5cverif.html" class="card-title">CVE-2026-142549 | Vapor JwtKit fino a 5.7.x X5CVerifier.swift X5CVerifier.verifyJWS autenticazione debole</a>
+      <p class="card-desc">Un punto di criticita di livello problematico è stato rilevato in Vapor JwtKit fino a 5.7.x. Riguarda la funzione X5CVerifier.verifyJWS del ...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#63</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-54-cve-2026-141353-national-aeronautics-and-space-adm.html" class="card-title">CVE-2026-141353 | National Aeronautics and Space Administration Trick Simulation Environment fino a 25.0.x Variable Server escalationi di privilegi</a>
+      <p class="card-desc">In National Aeronautics and Space Administration Trick Simulation Environment fino a 25.0.x è stato trovato un punto critico di livello crit...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#64</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-55-cve-2026-141454-devolutions-server-fino-a-2026-3-1.html" class="card-title">CVE-2026-141454 | Devolutions Server fino a 2026.3.15.0 Synchronizer Entry Template Feature escalationi di privilegi</a>
+      <p class="card-desc">In Devolutions Server fino a 2026.3.15.0 è stata rilevato un punto critico di livello problematico. Si considera coinvolta una funzione scon...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#65</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-56-cve-2026-141557-davidjurgens-potato-fino-a-2-14-0-.html" class="card-title">CVE-2026-141557 | davidjurgens Potato fino a 2.14.0 Proxy Validation potato/web_proxy.py _validate_url Redirect (EUVD-2026-141842)</a>
+      <p class="card-desc">Un punto critico di livello problematico è stato rilevato in davidjurgens Potato fino a 2.14.0. Risulta coinvolta una funzione sconosciuta d...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#66</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-57-cve-2026-141459-devolutions-server-fino-a-2026-3-1.html" class="card-title">CVE-2026-141459 | Devolutions Server fino a 2026.3.15.0 PingOne Groups Feature escalationi di privilegi</a>
+      <p class="card-desc">In Devolutions Server fino a 2026.3.15.0 stata rilevata una vulnerabilità di livello problematico. Da questa vulnerabilità è interessato una...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#67</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-59-cve-2026-141451-devolutions-server-fino-a-2026-3-1.html" class="card-title">CVE-2026-141451 | Devolutions Server fino a 2026.3.15.0 Dashboard Layout escalationi di privilegi</a>
+      <p class="card-desc">Una vulnerabilità di livello problematico è stata rilevata in Devolutions Server fino a 2026.3.15.0. Riguarda una funzione sconosciuta del c...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#68</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-60-cve-2026-141445-devolutions-server-fino-a-2026-3-1.html" class="card-title">CVE-2026-141445 | Devolutions Server fino a 2026.3.15.0 Session Recording directory traversal</a>
+      <p class="card-desc">È stata trovata una vulnerabilità classificata come critico in Devolutions Server fino a 2026.3.15.0. Viene interessata una funzione sconosc...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#69</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-61-cve-2026-141446-devolutions-server-fino-a-2026-3-1.html" class="card-title">CVE-2026-141446 | Devolutions Server fino a 2026.3.15.0 Backup Job Feature rivelazione di informazioni (EUVD-2026-141841)</a>
+      <p class="card-desc">È stata scoperta una vulnerabilità classificata come problematico in Devolutions Server fino a 2026.3.15.0. Si considera coinvolta una funzi...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#70</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-62-cve-2026-141447-devolutions-server-fino-a-2026-3-1.html" class="card-title">CVE-2026-141447 | Devolutions Server fino a 2026.3.15.0 Vault Entry Management escalationi di privilegi</a>
+      <p class="card-desc">È stata rilevata una vulnerabilità classificata come critico in Devolutions Server fino a 2026.3.15.0. Risulta coinvolta una funzione sconos...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#71</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-63-cve-2026-141444-devolutions-server-fino-a-2026-3-1.html" class="card-title">CVE-2026-141444 | Devolutions Server fino a 2026.3.15.0 Document Entry Feature escalationi di privilegi (EUVD-2026-141844)</a>
+      <p class="card-desc">È stata individuata una vulnerabilità classificata come critico in Devolutions Server fino a 2026.3.15.0. Da questa vulnerabilità è interess...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#72</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-64-cve-2026-141443-devolutions-server-fino-a-2026-3-1.html" class="card-title">CVE-2026-141443 | Devolutions Server fino a 2026.3.15.0 Backup Job Configuration path directory traversal</a>
+      <p class="card-desc">Un punto di debole di livello problematico è stato rilevato in Devolutions Server fino a 2026.3.15.0. É interessato una funzione sconosciuta...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#73</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-65-cve-2026-141456-devolutions-server-fino-a-2026-3-1.html" class="card-title">CVE-2026-141456 | Devolutions Server fino a 2026.3.15.0 Login Page return URL Redirect (EUVD-2026-141845)</a>
+      <p class="card-desc">Un punto di criticita di livello problematico è stato rilevato in Devolutions Server fino a 2026.3.15.0. Riguarda una funzione sconosciuta d...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#74</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-66-cve-2026-95800-hpe-atmos-security-client-and-agent.html" class="card-title">CVE-2026-95800 | HPE Atmos Security Client and Agent fino a 3.107.3 SSE Agent autenticazione debole</a>
+      <p class="card-desc">In HPE Atmos Security Client and Agent fino a 3.107.3 è stato trovato un punto critico di livello estremamente critico. Viene interessata un...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#75</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-67-cve-2026-138114-devolutions-server-fino-a-2026-3-1.html" class="card-title">CVE-2026-138114 | Devolutions Server fino a 2026.3.15.0 Login Feature autenticazione debole (EUVD-2026-141827)</a>
+      <p class="card-desc">In Devolutions Server fino a 2026.3.15.0 è stata rilevato un punto critico di livello estremamente critico. Si considera coinvolta una funzi...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#76</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-68-cve-2026-141457-devolutions-server-fino-a-2026-3-1.html" class="card-title">CVE-2026-141457 | Devolutions Server fino a 2026.3.15.0 Password Reset user_name escalationi di privilegi</a>
+      <p class="card-desc">Un punto critico di livello problematico è stato rilevato in Devolutions Server fino a 2026.3.15.0. Risulta coinvolta una funzione sconosciu...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#77</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-69-cve-2026-142134-aws-aws-healthomics-mcp-server-fin.html" class="card-title">CVE-2026-142134 | AWS aws-healthomics-mcp-server fino a 0.1.9 Workflow Linting Tools escalationi di privilegi</a>
+      <p class="card-desc">In AWS aws-healthomics-mcp-server fino a 0.1.9 stata rilevata una vulnerabilità di livello critico. Da questa vulnerabilità è interessato un...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#78</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-71-cve-2026-141442-devolutions-server-fino-a-2026-3-1.html" class="card-title">CVE-2026-141442 | Devolutions Server fino a 2026.3.15.0 Connection Entry Duplication Feature escalationi di privilegi (EUVD-2026-141832)</a>
+      <p class="card-desc">Una vulnerabilità di livello problematico è stata rilevata in Devolutions Server fino a 2026.3.15.0. Riguarda una funzione sconosciuta del c...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#79</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-73-cve-2026-141441-devolutions-server-fino-a-2026-3-1.html" class="card-title">CVE-2026-141441 | Devolutions Server fino a 2026.3.15.0 Synchronizer directory traversal (EUVD-2026-141831)</a>
+      <p class="card-desc">È stata scoperta una vulnerabilità classificata come problematico in Devolutions Server fino a 2026.3.15.0. Si considera coinvolta una funzi...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#80</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-74-cve-2026-137601-devolutions-server-fino-a-2026-3-1.html" class="card-title">CVE-2026-137601 | Devolutions Server fino a 2026.3.15.0 External Identity Provider Sign-in Flow autenticazione debole (EUVD-2026-141829)</a>
+      <p class="card-desc">È stata rilevata una vulnerabilità classificata come critico in Devolutions Server fino a 2026.3.15.0. Risulta coinvolta una funzione sconos...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#81</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-75-cve-2026-141554-ag2ai-ag2-fino-a-1-3-3-sandboxshel.html" class="card-title">CVE-2026-141554 | ag2ai ag2 fino a 1.3.3 SandboxShellTool shell.py ShellAdapter._filter rivelazione di informazioni</a>
+      <p class="card-desc">È stata individuata una vulnerabilità classificata come problematico in ag2ai ag2 fino a 1.3.3. Da questa vulnerabilità è interessato la fun...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#82</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-76-cve-2026-104375-ssagov-genesys-mavo-demo-genesys-d.html" class="card-title">CVE-2026-104375 | SSAgov Genesys Mavo demo/genesys-demo.html Redirect</a>
+      <p class="card-desc">Un punto di debole di livello problematico è stato rilevato in SSAgov Genesys. É interessato una funzione sconosciuta del file demo/genesys-...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#83</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-77-cve-2026-142446-red-hat-netty-netty-handler-autent.html" class="card-title">CVE-2026-142446 | Red Hat Netty netty-handler autenticazione debole</a>
+      <p class="card-desc">Un punto di criticita di livello critico è stato rilevato in Red Hat Netty. Riguarda una funzione sconosciuta del componente netty-handler. ...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#84</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-78-cve-2026-104374-github-government-github-com-data-.html" class="card-title">CVE-2026-104374 | GitHub government.github.com _data/governments.yml escalationi di privilegi</a>
+      <p class="card-desc">In GitHub government.github.com è stato trovato un punto critico di livello problematico. Viene interessata una funzione sconosciuta apparte...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#85</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-79-cve-2026-142441-red-hat-netty-netty-handler-escala.html" class="card-title">CVE-2026-142441 | Red Hat Netty netty-handler escalationi di privilegi</a>
+      <p class="card-desc">In Red Hat Netty è stata rilevato un punto critico di livello problematico. Si considera coinvolta una funzione sconosciuta nel componente n...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#86</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-80-cve-2026-141553-djunekz-termux-sync-fino-a-1-3-7-d.html" class="card-title">CVE-2026-141553 | djunekz termux-sync fino a 1.3.7 directory traversal</a>
+      <p class="card-desc">Un punto critico di livello problematico è stato rilevato in djunekz termux-sync fino a 1.3.7. Risulta coinvolta una funzione sconosciuta. P...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#87</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-81-cve-2026-104371-ssagov-dce-web-subresource-integri.html" class="card-title">CVE-2026-104371 | SSAgov dce-web Subresource Integrity index.html integrity escalationi di privilegi</a>
+      <p class="card-desc">In SSAgov dce-web stata rilevata una vulnerabilità di livello problematico. Da questa vulnerabilità è interessato una funzione sconosciuta d...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#88</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-82-cve-2026-104373-ssagov-dce-web-commit-2f065267a552.html" class="card-title">CVE-2026-104373 | SSAgov dce-web commit_2f065267a5526b551d05d8feb485f05edbc56fe5 Build Script gulpfile.js cleanDevDest/copyBuild devDest rivelazione di informazioni</a>
+      <p class="card-desc">È stata rilevata una vulnerabilità di livello problematico in SSAgov dce-web commit_2f065267a5526b551d05d8feb485f05edbc56fe5. É interessato ...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#89</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-83-cve-2026-104372-ssagov-dce-web-dependency-manageme.html" class="card-title">CVE-2026-104372 | SSAgov dce-web Dependency Management package.json negazione del servizio</a>
+      <p class="card-desc">Una vulnerabilità di livello problematico è stata rilevata in SSAgov dce-web. Riguarda una funzione sconosciuta del file package.json del co...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#90</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-84-cve-2026-141548-jetperch-pymonocypher-4-0-2-8-argo.html" class="card-title">CVE-2026-141548 | jetperch pymonocypher 4.0.2.8 Argon2i 32-bit Implementation c_monocypher.pyx argon2i_32 nb_blocks buffer overflow</a>
+      <p class="card-desc">È stata trovata una vulnerabilità classificata come problematico in jetperch pymonocypher 4.0.2.8. Viene interessata una funzione sconosciut...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#91</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-85-cve-2026-141517-strands-agents-strands-box-fino-a-.html" class="card-title">CVE-2026-141517 | strands-agents Strands Box fino a 0.1.x directory traversal</a>
+      <p class="card-desc">È stata scoperta una vulnerabilità classificata come problematico in strands-agents Strands Box fino a 0.1.x. Si considera coinvolta una fun...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#92</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-86-cve-2026-133304-docker-desktop-fino-a-4-100-x-netw.html" class="card-title">CVE-2026-133304 | Docker Desktop fino a 4.100.x Network Address Restriction escalationi di privilegi (EUVD-2026-141846)</a>
+      <p class="card-desc">È stata rilevata una vulnerabilità classificata come problematico in Docker Desktop fino a 4.100.x. Risulta coinvolta una funzione sconosciu...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#93</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-87-cve-2026-142541-endbug-add-and-commit-fino-a-10-x-.html" class="card-title">CVE-2026-142541 | EndBug add-and-commit fino a 10.x Argument Validation src/main.ts checkout/push new_branch/branch escalationi di privilegi (EUVD-2026-141817)</a>
+      <p class="card-desc">È stata individuata una vulnerabilità classificata come problematico in EndBug add-and-commit fino a 10.x. Da questa vulnerabilità è interes...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#94</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-88-cve-2026-142525-endbug-add-and-commit-fino-a-11-0-.html" class="card-title">CVE-2026-142525 | EndBug add-and-commit fino a 11.0.x Log Output src/io.ts core.info escalationi di privilegi (EUVD-2026-141816)</a>
+      <p class="card-desc">Un punto di debole di livello critico è stato rilevato in EndBug add-and-commit fino a 11.0.x. É interessato la funzione core.info del file ...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#95</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-89-cve-2026-19564-fortra-goanywhere-mft-fino-a-7-10-2.html" class="card-title">CVE-2026-19564 | Fortra GoAnywhere MFT fino a 7.10.2 escalationi di privilegi</a>
+      <p class="card-desc">Un punto di criticita di livello critico è stato rilevato in Fortra GoAnywhere MFT fino a 7.10.2. Riguarda una funzione sconosciuta. Mediant...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#96</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-91-cve-2026-141547-pdm-project-pdm-fino-a-2-29-7-plug.html" class="card-title">CVE-2026-141547 | pdm-project pdm fino a 2.29.7 Plugin Loading src/pdm/core.py load_plugins escalationi di privilegi</a>
+      <p class="card-desc">In pdm-project pdm fino a 2.29.7 è stata rilevato un punto critico di livello problematico. Si considera coinvolta una funzione sconosciuta ...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#97</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-92-cve-2026-142442-red-hat-streams-for-apache-kafka-3.html" class="card-title">CVE-2026-142442 | Red Hat streams for Apache Kafka 3 netty-codec-socks buffer overflow</a>
+      <p class="card-desc">Un punto critico di livello problematico è stato rilevato in Red Hat AMQ Broker 7, AMQ Clients, Debezium 3, JBoss Enterprise Application Pla...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#98</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-93-cve-2026-141546-oaslananka-kicad-mcp-pro-fino-a-4-.html" class="card-title">CVE-2026-141546 | oaslananka KiCad MCP Pro fino a 4.20.0 Variant Export variants.py variant/output_name directory traversal</a>
+      <p class="card-desc">In oaslananka KiCad MCP Pro fino a 4.20.0 stata rilevata una vulnerabilità di livello problematico. Da questa vulnerabilità è interessato la...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#99</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-94-cve-2026-142454-red-hat-openshift-serverless-netty.html" class="card-title">CVE-2026-142454 | Red Hat OpenShift Serverless netty-codec-http escalationi di privilegi</a>
+      <p class="card-desc">È stata rilevata una vulnerabilità di livello problematico in Red Hat OpenShift Serverless. É interessato una funzione sconosciuta del compo...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#100</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-95-cve-2026-142445-red-hat-apache-camel-xmlframedecod.html" class="card-title">CVE-2026-142445 | Red Hat Apache Camel XmlFrameDecoder negazione del servizio</a>
+      <p class="card-desc">Una vulnerabilità di livello problematico è stata rilevata in Red Hat Apache Camel. Riguarda una funzione sconosciuta del componente XmlFram...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#101</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-96-cve-2026-142452-red-hat-netty-netty-codec-http-esc.html" class="card-title">CVE-2026-142452 | Red Hat Netty netty-codec-http escalationi di privilegi</a>
+      <p class="card-desc">È stata trovata una vulnerabilità classificata come problematico in Red Hat Netty. Viene interessata una funzione sconosciuta appartenente a...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#102</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-97-cve-2026-142456-red-hat-openshift-serverless-netty.html" class="card-title">CVE-2026-142456 | Red Hat OpenShift Serverless netty-codec-haproxy negazione del servizio</a>
+      <p class="card-desc">È stata scoperta una vulnerabilità classificata come critico in Red Hat OpenShift Serverless. Si considera coinvolta una funzione sconosciut...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#103</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-98-cve-2026-142450-netty-http-2-codec-negazione-del-s.html" class="card-title">CVE-2026-142450 | Netty HTTP/2 Codec negazione del servizio</a>
+      <p class="card-desc">È stata rilevata una vulnerabilità classificata come problematico in Netty. Risulta coinvolta una funzione sconosciuta del componente HTTP2 ...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#104</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-99-cve-2026-142453-red-hat-netty-http-3-codec-negazio.html" class="card-title">CVE-2026-142453 | Red Hat Netty HTTP/3 Codec negazione del servizio</a>
+      <p class="card-desc">È stata individuata una vulnerabilità classificata come problematico in Red Hat Netty. Da questa vulnerabilità è interessato una funzione sc...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#105</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-100-cve-2026-142444-netty-decoder-negazione-del-serviz.html" class="card-title">CVE-2026-142444 | Netty Decoder negazione del servizio</a>
+      <p class="card-desc">Un punto di debole di livello problematico è stato rilevato in Netty. É interessato una funzione sconosciuta del componente Decoder. La gest...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#106</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-101-google-fixes-android-video-decoder-and-ims-flaws-t.html" class="card-title">Google Fixes Android Video Decoder and IMS Flaws That Could Allow RCE Without User Interaction</a>
+      <p class="card-desc">Three security flaws fixed in Android 17 QPR2 could let an attacker run code on a device without any action from its user, according to the ...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#107</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-102-hpe-patches-two-10-0-rated-flaws-that-could-allow-.html" class="card-title">HPE Patches Two 10.0-Rated Flaws That Could Allow Full Appliance Takeover and Data Access</a>
+      <p class="card-desc">Hewlett Packard Enterprise (HPE) has shipped security updates for two maximum-severity security flaws in Networking Central On-Premises (COP...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#108</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-104-foundational-doesn-t-mean-easy-the-security-questi.html" class="card-title">Foundational Doesn&#39;t Mean Easy: The Security Questions Business Leaders Should Ask About AI</a>
+      <p class="card-desc">Almost every time I talk with people about AI, it&#39;s being pushed from the top down. Leadership decides the company needs it, and people in H...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#109</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-105-new-tzrat-android-malware-silently-hijacks-phones-.html" class="card-title">New TZRat Android Malware Silently Hijacks Phones and Streams Victims&#39; Screens</a>
+      <p class="card-desc">Cybersecurity researchers have disclosed details of a new Android malware family called TZRat that&#39;s capable of taking control of infected d...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#110</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-106-microsoft-details-ai-assisted-isp-attack-that-comp.html" class="card-title">Microsoft Details AI-Assisted ISP Attack That Compromised Three Peer Servers in 13 Minutes</a>
+      <p class="card-desc">Microsoft has disclosed details of a &quot;rapid, adaptive intrusion&quot; at an unspecified internet service provider (ISP) that involved the use of ...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#111</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-107-osaic-wealth-data-breach-impacts-personal-info-of-.html" class="card-title">Osaic Wealth data breach impacts personal info of 3.3 million people</a>
+      <p class="card-desc">Independent broker-dealer and investment adviser Osaic Wealth is notifying customers about a security breach that exposed sensitive personal...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#112</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-108-autonomous-ai-attack-targeted-perplexity-to-steal-.html" class="card-title">Autonomous AI attack targeted Perplexity to steal cloud credentials</a>
+      <p class="card-desc">Perplexity was targeted by an autonomous AI hacking agent in an unsuccessful attempt to steal cloud credentials that would provide access to...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#113</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-109-new-tzrat-android-malware-silently-livestreams-vic.html" class="card-title">New TZRat Android malware silently livestreams victims’ screens</a>
+      <p class="card-desc">A newly discovered Android remote access trojan (RAT) called TZRat can livestream everything displayed on a device without triggering a shar...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#114</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-110-ai-pentest-tool-used-to-breach-isp-s-linux-servers.html" class="card-title">AI pentest tool used to breach ISP’s Linux servers, steal customer data</a>
+      <p class="card-desc">Hackers using the penetration-testing framework CyberStrikeAI breached the Linux systems of an internet service provider (ISP) to query subs...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#115</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-111-foxconn-confirms-security-breach-after-hackers-dem.html" class="card-title">Foxconn confirms security breach after hackers demand $15 million</a>
+      <p class="card-desc">Electronics manufacturing giant Foxconn has confirmed a security breach after a threat actor known as WhiteArmor claimed it stole 55 GB of d...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#116</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-112-ai-agents-are-turning-the-open-web-into-a-checkpoi.html" class="card-title">AI Agents Are Turning the Open Web Into a Checkpoint Web</a>
+      <p class="card-desc">AI agents and automated traffic are changing the open web, with platforms increasingly requiring proof of identity to protect their services...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#117</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-113-pcloud-confirms-hackers-accessed-encrypted-passwor.html" class="card-title">pCloud confirms hackers accessed encrypted password vaults</a>
+      <p class="card-desc">pCloud Pass has notified users that encrypted copies of their vault data were exposed during the recently disclosed cyberattack. [...]</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#118</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-114-whatsapp-blocks-logins-on-iphones-running-older-io.html" class="card-title">WhatsApp blocks logins on iPhones running older iOS versions</a>
+      <p class="card-desc">WhatsApp is logging out all users on outdated iPhones to protect them from malware attacks that could compromise their devices [...]</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#119</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-115-hpe-warns-of-hardcoded-credentials-in-networking-c.html" class="card-title">HPE warns of hardcoded credentials in Networking COP platform</a>
+      <p class="card-desc">Hewlett Packard Enterprise (HPE) released security updates to patch 21 vulnerabilities in its Networking Central On-Premises (COP) managemen...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#120</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-116-fbi-warns-of-scammers-impersonating-european-ventu.html" class="card-title">FBI warns of scammers impersonating European venture capitalists</a>
+      <p class="card-desc">The FBI warned technology startups across the United States that criminals are targeting them by posing as European venture capitalists. [.....</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#121</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-117-google-upgrades-android-security-and-scam-protecti.html" class="card-title">Google upgrades Android security and scam protection features</a>
+      <p class="card-desc">Google has announced new Android security and privacy improvements to protect users against online scams, suspicious calls, and social engin...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#122</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-118-hugging-face-kills-3-500-pages-pushing-fake-game-c.html" class="card-title">Hugging Face Kills 3,500 Pages Pushing Fake Game Cheats</a>
+      <p class="card-desc">Gamers who took the bait were directed to download information-stealing malware disguised as cheats and tools for popular games.</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#123</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-119-fast-but-noisy-cyberstrikeai-assisted-attack-hits-.html" class="card-title">Fast But Noisy CyberStrikeAI-Assisted Attack Hits ISP</a>
+      <p class="card-desc">AI agents hit subscriber data in seven minutes, but that same speed and adaptation also left a bigger footprint for defenders to catch.</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#124</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-120-artex-flaw-turns-websites-into-platforms-for-attac.html" class="card-title">Artex Flaw Turns Websites into Platforms for Attacker Commands</a>
+      <p class="card-desc">A prompt-injection vulnerability in the AI penetration testing tool enables the execution of shell commands through malicious instructions o...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#125</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-121-api-security-weaknesses-trigger-massive-welfare-fr.html" class="card-title">API Security Weaknesses Trigger Massive Welfare Fraud in South Africa</a>
+      <p class="card-desc">Fraudsters used an insecure application process to claim nearly half of all accounts for young adults on one Social Security program.</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#126</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-122-nsa-urges-immediate-shift-to-post-quantum-cryptogr.html" class="card-title">NSA Urges Immediate Shift to Post-Quantum Cryptography to Protect National Security Systems</a>
+      <p class="card-desc">The U.S. National Security Agency is urging owners, operators, and vendors of National Security Systems (NSS) to speed up their move to post...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#127</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-123-google-strengthens-android-17-to-protect-phones-fr.html" class="card-title">Google Strengthens Android 17 to Protect Phones From Unsafe Wi-Fi and USB Threats</a>
+      <p class="card-desc">Google began rolling out the Android 17 December update on December 1, giving users separate controls to stop their phones from automaticall...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#128</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-125-how-to-save-450-analyst-hours-per-1-000-alerts-a-g.html" class="card-title">How to Save 450 Analyst Hours per 1,000 Alerts: A Guide to Building a Stronger SOC in 2027</a>
+      <p class="card-desc">If your SOC suddenly had 450 extra analyst hours, where would you invest them? In threat hunting? Improving detection coverage? Investigatin...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#129</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-127-mcp-oauth-flaws-could-let-hackers-hijack-ai-connec.html" class="card-title">MCP OAuth Flaws Could Let Hackers Hijack AI-Connected Accounts With One Click</a>
+      <p class="card-desc">Security flaws in three major online services could have let attackers gain access to AI-connected accounts after a signed-in user clicked a...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#130</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-129-fbi-warns-fake-european-investors-are-stealing-cry.html" class="card-title">FBI Warns Fake European Investors Are Stealing Cryptocurrency From US Tech Startups</a>
+      <p class="card-desc">The FBI is warning U.S. technology startups about scammers posing as European venture capitalists to steal cryptocurrency. In a December 1 p...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#131</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-130-wardenstealer-malware-targets-chatgpt-and-claude-t.html" class="card-title">WardenStealer Malware Targets ChatGPT and Claude Tokens as Stolen AI Access Goes on Sale</a>
+      <p class="card-desc">WardenStealer, a Windows information stealer written in Rust, is collecting login tokens, session cookies, and API keys tied to ChatGPT, Cla...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#132</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-131-google-introduces-new-android-protection-to-stop-h.html" class="card-title">Google Introduces New Android Protection to Stop Hackers From Exploiting Phone Calls</a>
+      <p class="card-desc">Google is adding a new safeguard to Android 17 that blocks access to Developer options during calls with unknown contacts. Announced on Dece...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#133</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-132-rival-security-launches-with-10-million-and-a-pay-.html" class="card-title">Rival Security Launches With $10 Million and a Pay-for-Results Pricing Model</a>
+      <p class="card-desc">Rival Security emerges from stealth with $10 million and more than 100 AI agents that automate cybersecurity tasks, charging only for succes...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#134</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-133-mint-security-emerges-from-stealth-with-35-million.html" class="card-title">Mint Security Emerges From Stealth With $35 Million in Funding</a>
+      <p class="card-desc">The startup provides a unified platform that secures AI agents across enterprise environments. The post Mint Security Emerges From Stealth W...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#135</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-134-2026-ciso-salary-report-company-size-matters-more-.html" class="card-title">2026 CISO Salary Report: Company Size Matters More Than AI</a>
+      <p class="card-desc">Only 30% of routine pay increases topped 5%, while broader AI responsibilities were linked to a greater chance of a double-digit raise. The ...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#136</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-136-proliance-surgeons-omni-insurance-data-breaches-ea.html" class="card-title">Proliance Surgeons, Omni Insurance Data Breaches Each Affect Over 1 Million</a>
+      <p class="card-desc">A breach at Proliance Surgeons claimed by Payouts King affects 1.69 million people, and Omni Insurance reports 1.49 million impacted. The po...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#137</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-137-telegram-whatsapp-urge-users-to-immediately-update.html" class="card-title">Telegram, WhatsApp Urge Users to Immediately Update Older iPhones</a>
+      <p class="card-desc">Citing a surge in malware infections, WhatsApp will require all users running vulnerable iOS versions to update. The post Telegram, WhatsApp...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#138</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-138-canada-confirms-government-data-stolen-in-cyberatt.html" class="card-title">Canada Confirms Government Data Stolen in Cyberattack as Carney Warns of AI Threat</a>
+      <p class="card-desc">Foreign Affairs Minister Anita Anand said about 125,000 documents were affected in a breach. The post Canada Confirms Government Data Stolen...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#139</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-139-federal-agencies-targeted-in-ai-assisted-attacks-a.html" class="card-title">Federal Agencies Targeted in AI-Assisted Attacks as CISA, FBI Release Guidance</a>
+      <p class="card-desc">AI frameworks help attackers increase attack speed and scale, and some don’t follow rules of engagement. The post Federal Agencies Targeted ...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#140</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-140-uk-s-hardest-ai-hacking-test-doesn-t-survive-its-f.html" class="card-title">UK’s Hardest AI Hacking Test Doesn’t Survive Its First Round</a>
+      <p class="card-desc">OpenAI’s GPT-6 and GPT-6.2 Astra models beat the most difficult cyber range built by the UK’s AI Security Institute (AISI). The post UK&amp;#821...</p>
+    </div>
+    <div class="card" data-severity="low">
+      <div class="card-top">
+        <span class="index">#141</span>
+        <span class="badge low">low</span>
+      </div>
+      <a href="news-141-osaic-wealth-data-breach-affects-3-3-million-indiv.html" class="card-title">Osaic Wealth Data Breach Affects 3.3 Million Individuals</a>
+      <p class="card-desc">The wealth management company said hackers accessed names, SSNs, account numbers, and other information. The post Osaic Wealth Data Breach A...</p>
+    </div>
+</div>
+
+<div class="no-results" id="no-results">
+  <p>Nessun risultato trovato</p>
+</div>
+
+<footer class="footer">
+  <p>Cyber Security News Dashboard - Generato automaticamente senza amore o sentimento</p>
+  <p>Creato (con n8n e un pochino di javascript scritto da un LLM) da: <a href="https://www.linkedin.com/in/mocciaalessandro" target="_blank">Alessandro</a></p>
+</footer>
+
+<script>
+(function() {
+  const cards = document.querySelectorAll('.card');
+  const buttons = document.querySelectorAll('[data-filter]');
+  const searchInput = document.getElementById('search');
+  const noResults = document.getElementById('no-results');
+  
+  let currentFilter = 'all';
+  let searchTerm = '';
+
+  const filterCards = () => {
+    let visibleCount = 0;
+    
+    cards.forEach(card => {
+      const matchesFilter = currentFilter === 'all' || card.dataset.severity === currentFilter;
+      const matchesSearch = !searchTerm || card.textContent.toLowerCase().includes(searchTerm);
+      const isVisible = matchesFilter && matchesSearch;
+      
+      card.style.display = isVisible ? 'block' : 'none';
+      if (isVisible) visibleCount++;
+    });
+    
+    noResults.style.display = visibleCount === 0 ? 'block' : 'none';
+  };
+
+  buttons.forEach(btn => {
+    btn.addEventListener('click', () => {
+      buttons.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      currentFilter = btn.dataset.filter;
+      filterCards();
+    });
+  });
+
+  let debounceTimer;
+  searchInput.addEventListener('input', (e) => {
+    clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(() => {
+      searchTerm = e.target.value.toLowerCase();
+      filterCards();
+    }, 150);
+  });
+})();
+</script>
+
+</body>
+</html>
